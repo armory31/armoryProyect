@@ -60,8 +60,6 @@ cd armory
 ## Reconocimientos
 
 - **[OpenTune](https://github.com/Arturo254/OpenTune)** — Base del proyecto, por Arturo Cervantes
-- **[ArchiveTune](https://github.com/25huizengek1/ViMusic)** — Inspiración original
-- **Vivi Music** — Inspiración de diseño
 
 ---
 
