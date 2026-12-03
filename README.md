@@ -2,7 +2,7 @@
 
 <div align="center">
 
-  ### Cliente Avanzado de YouTube Music con Material Design 3 para Android
+  ### Cliente Avanzado de YouTube Music para Android
   
   [![Licencia](https://img.shields.io/badge/license-GPL--3.0-blue?style=flat-square&logo=gnu&labelColor=161B22)](LICENSE)
   [![Android](https://img.shields.io/badge/Plataforma-Android%206.0+-3DDC84.svg?style=flat-square&logo=android&logoColor=white&labelColor=161B22)](https://www.android.com)
@@ -27,8 +27,7 @@
 - 📱 Modo offline
 - 🎤 Letras sincronizadas
 - 🔊 Normalización de volumen
-- 🎨 Temas dinámicos con Material Design 3
-- 🚗 Compatible con Android Auto
+- 🎨 Temas dinámicos con Estilo propio
 - 👥 Modo **Together**: escucha música en grupo en tiempo real
 
 ---
@@ -66,7 +65,7 @@ cd armory
 ## Licencia
 
 **ARMORY** es un fork de [OpenTune](https://github.com/Arturo254/OpenTune).  
-Copyright © 2026 Rubén Rodríguez  
+Copyright © 2026 Desarrollo Armory Music™  
 Basado en trabajo con Copyright © 2025 Arturo Cervantes
 
 Este programa es software libre bajo los términos de la **GNU General Public License v3.0**.  
