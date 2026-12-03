@@ -65,7 +65,7 @@ cd armory
 ## Licencia
 
 **ARMORY** es un fork de [OpenTune](https://github.com/Arturo254/OpenTune).  
-Copyright © 2026 Desarrollo Armory Music™  
+Copyright © 2026 Equipo Desarrollo Armory Music™
 Basado en trabajo con Copyright © 2025 Arturo Cervantes
 
 Este programa es software libre bajo los términos de la **GNU General Public License v3.0**.  
