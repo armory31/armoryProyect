@@ -13,7 +13,7 @@
 
 ## Visión General
 
-**ARMORY** es un cliente de YouTube Music de código abierto para Android, basado en [OpenTune](https://github.com/Arturo254/OpenTune) de Arturo254. Ofrece una interfaz moderna con Material Design 3 y funcionalidades avanzadas para explorar, reproducir y gestionar contenido musical, incluyendo el modo **Together** para escuchar música en grupo a distancia.
+**ARMORY** es un cliente de YouTube Music de código abierto para Android, basado en [OpenTune](https://github.com/Arturo254/OpenTune) de Arturo254. Ofrece una interfaz moderna propia y funcionalidades avanzadas para explorar, reproducir y gestionar contenido musical, incluyendo el modo **Together** para escuchar música en grupo a distancia.
 
 > **Nota**: ARMORY es un proyecto independiente y no está afiliado, patrocinado ni respaldado por YouTube o Google.
 
