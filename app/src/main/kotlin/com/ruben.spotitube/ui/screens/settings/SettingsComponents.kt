@@ -5,6 +5,7 @@
  */
 
 package com.ruben.spotitube.ui.screens.settings
+import com.ruben.spotitube.AppTypography
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -108,7 +109,7 @@ fun SettingsProfileHeader(modifier: Modifier = Modifier) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         text = stringResource(R.string.app_name),
-                        style = MaterialTheme.typography.headlineSmall,
+                        style = AppTypography.sectionStyle,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
@@ -118,7 +119,7 @@ fun SettingsProfileHeader(modifier: Modifier = Modifier) {
                     ) {
                         Text(
                             text = "v${BuildConfig.VERSION_NAME}",
-                            style = MaterialTheme.typography.labelSmall,
+                            style = AppTypography.captionStyle,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.Medium,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
@@ -180,7 +181,7 @@ fun SettingsPermissionBanner(
             ) {
                 Text(
                     text = stringResource(R.string.permissions_title),
-                    style = MaterialTheme.typography.titleSmall,
+                    style = AppTypography.labelStyle,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
@@ -188,7 +189,7 @@ fun SettingsPermissionBanner(
                 )
                 Text(
                     text = stringResource(R.string.permissions_subtitle),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = AppTypography.captionStyle,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -208,7 +209,7 @@ fun SettingsPermissionBanner(
                 Text(
                     text = stringResource(R.string.allow),
                     fontWeight = FontWeight.SemiBold,
-                    style = MaterialTheme.typography.labelMedium,
+                    style = AppTypography.labelStyle,
                 )
             }
         }
@@ -291,13 +292,13 @@ fun SettingsUpdateBanner(
             ) {
                 Text(
                     text = stringResource(R.string.new_version_available),
-                    style = MaterialTheme.typography.titleSmall,
+                    style = AppTypography.labelStyle,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
                     text = "v$latestVersion",
-                    style = MaterialTheme.typography.bodySmall,
+                    style = AppTypography.captionStyle,
                     color = MaterialTheme.colorScheme.tertiary,
                     fontWeight = FontWeight.Medium,
                 )
@@ -357,14 +358,14 @@ fun SettingsSearchEmpty(
 
             Text(
                 text = stringResource(R.string.no_results_found),
-                style = MaterialTheme.typography.titleMedium,
+                style = AppTypography.titleStyle,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurface,
             )
 
             Text(
                 text = stringResource(R.string.search_try_different),
-                style = MaterialTheme.typography.bodySmall,
+                style = AppTypography.captionStyle,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -379,10 +380,10 @@ fun SettingsGroupCard(
     Column(modifier = modifier) {
         Text(
             text = group.title.uppercase(),
-            style = MaterialTheme.typography.labelSmall,
+            style = AppTypography.captionStyle,
             fontWeight = FontWeight.SemiBold,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            letterSpacing = MaterialTheme.typography.labelSmall.letterSpacing * 1.2f,
+            letterSpacing = AppTypography.captionStyle.letterSpacing * 1.2f,
             modifier = Modifier.padding(
                 horizontal = SettingsDimensions.SectionHeaderHorizontalPadding,
                 vertical = SettingsDimensions.SectionHeaderBottomPadding,
@@ -488,7 +489,7 @@ fun SettingsRow(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = item.title,
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = AppTypography.bodyStyle,
                     fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
@@ -496,7 +497,7 @@ fun SettingsRow(
                     Spacer(modifier = Modifier.height(1.dp))
                     Text(
                         text = subtitle,
-                        style = MaterialTheme.typography.bodySmall,
+                        style = AppTypography.captionStyle,
                         color = if (item.showUpdateIndicator) {
                             effectiveAccent
                         } else {
@@ -516,7 +517,7 @@ fun SettingsRow(
                 ) {
                     Text(
                         text = badge,
-                        style = MaterialTheme.typography.labelSmall,
+                        style = AppTypography.captionStyle,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                     )

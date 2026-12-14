@@ -52,6 +52,7 @@ data class TogetherRoomState(
     val repeatMode: Int = 0,
     val shuffleEnabled: Boolean = false,
     val sentAtServerMs: Long = 0L,
+    val hostSentAtServerMs: Long = 0L,
 )
 
 @Immutable

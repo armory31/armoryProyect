@@ -152,7 +152,7 @@ private fun CrashReportScaffold(
                         text = "Crash Report",
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold),
+                        style = AppTypography.headlineStyle.copy(fontWeight = FontWeight.Bold),
                     )
                 },
                 actions = {
@@ -214,13 +214,13 @@ private fun CrashReportScaffold(
                         )
                         Text(
                             text = "Application crashed",
-                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                            style = AppTypography.titleStyle.copy(fontWeight = FontWeight.SemiBold),
                             color = MaterialTheme.colorScheme.onErrorContainer,
                         )
                     }
                     Text(
                         text = previewText,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = AppTypography.bodyStyle,
                         color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.92f),
                         maxLines = 3,
                         overflow = TextOverflow.Ellipsis,
@@ -228,7 +228,7 @@ private fun CrashReportScaffold(
                     if (timestampText.isNotBlank()) {
                         Text(
                             text = timestampText,
-                            style = MaterialTheme.typography.labelMedium,
+                            style = AppTypography.labelStyle,
                             color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.82f),
                         )
                     }
@@ -249,7 +249,7 @@ private fun CrashReportScaffold(
                 ) {
                     Text(
                         text = "Device info",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                        style = AppTypography.titleStyle.copy(fontWeight = FontWeight.SemiBold),
                     )
                     deviceInfo.forEachIndexed { index, (k, v) ->
                         if (index != 0) {
@@ -277,12 +277,12 @@ private fun CrashReportScaffold(
                 ) {
                     Text(
                         text = "Stack trace",
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                        style = AppTypography.titleStyle.copy(fontWeight = FontWeight.SemiBold),
                     )
                     SelectionContainer {
                         Text(
                             text = stack,
-                            style = MaterialTheme.typography.bodySmall.copy(lineHeight = 16.sp),
+                            style = AppTypography.captionStyle.copy(lineHeight = 16.sp),
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -331,13 +331,13 @@ private fun KeyValueRow(
     ) {
         Text(
             text = keyText,
-            style = MaterialTheme.typography.labelLarge,
+            style = AppTypography.labelStyle,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(0.42f),
         )
         Text(
             text = valueText,
-            style = MaterialTheme.typography.bodyMedium,
+            style = AppTypography.bodyStyle,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.weight(0.58f),
         )

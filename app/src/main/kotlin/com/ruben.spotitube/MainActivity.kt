@@ -26,9 +26,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.ui.Alignment
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -113,6 +117,9 @@ class MainActivity : ComponentActivity() {
 
     @Inject
     lateinit var armoryAuthManager: com.ruben.spotitube.sync.ArmoryAuthManager
+
+    @Inject
+    lateinit var restoreCoordinator: com.ruben.spotitube.sync.RestoreCoordinator
 
     private lateinit var session: SessionManager
 
@@ -319,11 +326,7 @@ class MainActivity : ComponentActivity() {
             }
 
             val notificationPermissionLauncher =
-                rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
-                    if (isGranted) {
-                        playerConnection?.service?.refreshPlaybackNotification()
-                    }
-                }
+                rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { _ -> }
 
             var isUiReady by remember { mutableStateOf(false) }
 
@@ -372,7 +375,7 @@ class MainActivity : ComponentActivity() {
             val updateSheetContent: @Composable ColumnScope.() -> Unit = { // receiver: ColumnScope
                 Text(
                     text = stringResource(R.string.new_update_available),
-                    style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                    style = AppTypography.sectionStyle.copy(fontWeight = FontWeight.Bold),
                     modifier = Modifier.padding(top = 16.dp)
                 )
 
@@ -386,7 +389,7 @@ class MainActivity : ComponentActivity() {
                         vertical = 5.dp
                     )
                 ) {
-                    Text(text = latestVersionName, style = MaterialTheme.typography.labelLarge)
+                    Text(text = latestVersionName, style = AppTypography.labelStyle)
                 }
 
                 Spacer(Modifier.height(12.dp))
@@ -407,7 +410,7 @@ class MainActivity : ComponentActivity() {
                     } else {
                         Text(
                             text = stringResource(R.string.release_notes_unavailable),
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = AppTypography.bodyStyle,
                         )
                     }
                 }
@@ -444,12 +447,112 @@ class MainActivity : ComponentActivity() {
             }
 
             ArmoryTheme {
+                val context = androidx.compose.ui.platform.LocalContext.current
+                androidx.compose.runtime.LaunchedEffect(Unit) {
+                    restoreCoordinator.toastEvents.collect { message ->
+                        android.widget.Toast.makeText(context, message, android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                }
+
+                val restoreDialogState by restoreCoordinator.dialogState.collectAsStateWithLifecycle()
+                val firebaseAuth = remember { com.google.firebase.auth.FirebaseAuth.getInstance() }
+
+                when (val state = restoreDialogState) {
+                    is com.ruben.spotitube.sync.RestoreDialogState.LoginPopup -> {
+                        androidx.compose.ui.window.Dialog(
+                            onDismissRequest = { restoreCoordinator.onLoginPopupDismissed() },
+                            properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+                        ) {
+                            androidx.compose.material3.Surface(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(16.dp),
+                                shape = MaterialTheme.shapes.extraLarge,
+                                color = MaterialTheme.colorScheme.surface
+                            ) {
+                                Box(modifier = Modifier.fillMaxSize()) {
+                                    androidx.compose.material3.IconButton(
+                                        onClick = { restoreCoordinator.onLoginPopupDismissed() },
+                                        modifier = Modifier
+                                            .align(Alignment.TopEnd)
+                                            .padding(8.dp)
+                                    ) {
+                                        androidx.compose.material3.Icon(
+                                            androidx.compose.material.icons.Icons.Default.Close,
+                                            contentDescription = "Cerrar"
+                                        )
+                                    }
+                                    com.ruben.spotitube.ui.screens.LoginScreen(
+                                        auth = firebaseAuth,
+                                        onLoginSuccess = { email, user ->
+                                            restoreCoordinator.onLoginPopupAuthenticated(
+                                                email = email,
+                                                name = user.displayName ?: "Usuario",
+                                                uid = user.uid
+                                            )
+                                        }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    is com.ruben.spotitube.sync.RestoreDialogState.DifferentAccountWarning -> {
+                        androidx.compose.material3.AlertDialog(
+                            onDismissRequest = { restoreCoordinator.onDifferentAccountCancelled() },
+                            title = { Text("⚠️ Cuenta distinta detectada") },
+                            text = { Text("Has iniciado sesión con una cuenta distinta. Si continúas, tu biblioteca actual se mezclará con la de esta cuenta y se subirá a ella. Tu otra cuenta no se modifica.") },
+                            confirmButton = {
+                                androidx.compose.material3.TextButton(onClick = { restoreCoordinator.onDifferentAccountConfirmed() }) {
+                                    Text("Continuar")
+                                }
+                            },
+                            dismissButton = {
+                                androidx.compose.material3.TextButton(onClick = { restoreCoordinator.onDifferentAccountCancelled() }) {
+                                    Text("Cancelar")
+                                }
+                            }
+                        )
+                    }
+                    is com.ruben.spotitube.sync.RestoreDialogState.LogoutConfirm -> {
+                        androidx.compose.material3.AlertDialog(
+                            onDismissRequest = { restoreCoordinator.dismissLogoutConfirmDialog() },
+                            title = { Text("⚠️ Restauración pendiente") },
+                            text = { Text("Tu biblioteca no se ha restaurado desde la nube y hay cambios locales sin subir. Si cierras sesión ahora, se perderán.") },
+                            confirmButton = {
+                                androidx.compose.material3.TextButton(onClick = {
+                                    restoreCoordinator.confirmForceLogout {
+                                        playerConnection?.service?.stopAndClearPlayback()
+                                        java.io.File(filesDir, com.ruben.spotitube.playback.MusicService.PERSISTENT_QUEUE_FILE).delete()
+                                        java.io.File(filesDir, com.ruben.spotitube.playback.MusicService.PERSISTENT_AUTOMIX_FILE).delete()
+                                        java.io.File(filesDir, com.ruben.spotitube.playback.MusicService.PERSISTENT_PLAYER_STATE_FILE).delete()
+                                        val intent = Intent(this@MainActivity, LoginActivity::class.java)
+                                        startActivity(intent)
+                                        finish()
+                                    }
+                                }) {
+                                    Text("Cerrar sesión igualmente")
+                                }
+                            },
+                            dismissButton = {
+                                androidx.compose.material3.TextButton(onClick = {
+                                    restoreCoordinator.dismissLogoutConfirmDialog()
+                                    restoreCoordinator.executeRestore(isManual = true)
+                                }) {
+                                    Text("Reintentar restauración")
+                                }
+                            }
+                        )
+                    }
+                    com.ruben.spotitube.sync.RestoreDialogState.None -> {}
+                }
+
                 MainScreen(
                     database = database,
                     downloadUtil = downloadUtil,
                     syncUtils = syncUtils,
                     libraryStateHolder = libraryStateHolder,
                     syncManager = syncManager,
+                    restoreCoordinator = restoreCoordinator,
                     playerConnection = playerConnection,
                     latestVersionName = latestVersionName,
                     downloadProgress = downloadProgress,

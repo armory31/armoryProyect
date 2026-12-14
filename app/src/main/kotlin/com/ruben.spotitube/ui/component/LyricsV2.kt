@@ -5,6 +5,7 @@
  */
 
 package com.ruben.spotitube.ui.component
+import com.ruben.spotitube.AppTypography
 
 import com.ruben.spotitube.LyricsGlassStyle
 
@@ -427,7 +428,7 @@ fun LyricsV2(
             ) {
                 Text(
                     text = stringResource(R.string.lyrics_not_found),
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = AppTypography.bodyStyle,
                     color = textColor.copy(alpha = 0.6f),
                     textAlign = TextAlign.Center,
                 )
@@ -451,7 +452,7 @@ fun LyricsV2(
             ) {
                 Text(
                     text = stringResource(R.string.lyrics_not_found),
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = AppTypography.bodyStyle,
                     color = textColor.copy(alpha = 0.6f),
                     textAlign = TextAlign.Center,
                 )
@@ -584,12 +585,12 @@ fun LyricsV2(
                         // ── Plain text rendering ──
                         Text(
                             text = item.text,
-                            style = MaterialTheme.typography.headlineMedium.copy(
+                            style = AppTypography.sectionStyle.copy(
                                 fontSize = if (isAllBackground) (lyricsTextSize * 0.82f).sp else lyricsTextSize.sp,
                                 fontWeight = if (isActive) FontWeight.Bold else FontWeight.Medium,
                                 fontStyle = if (isAllBackground) FontStyle.Italic else FontStyle.Normal,
                                 lineHeight = (lyricsTextSize * lyricsLineSpacing).sp,
-                                fontFamily = lyricsFontFamily ?: MaterialTheme.typography.headlineMedium.fontFamily,
+                                fontFamily = lyricsFontFamily ?: AppTypography.sectionStyle.fontFamily,
                             ),
                             color = textColor.copy(alpha = if (isActive) 1f else inactiveAlpha),
                             textAlign = textAlign,
@@ -625,7 +626,7 @@ fun LyricsV2(
             ) {
                 Text(
                     text = "Resume",
-                    style = MaterialTheme.typography.labelLarge,
+                    style = AppTypography.labelStyle,
                 )
             }
         }
@@ -703,7 +704,7 @@ fun LyricsV2(
                             Text(
                                 text = stringResource(R.string.share),
                                 color = Color.Black,
-                                style = MaterialTheme.typography.bodyMedium,
+                                style = AppTypography.bodyStyle,
                                 fontWeight = FontWeight.Medium
                             )
                         }
@@ -960,7 +961,7 @@ fun LyricsV2(
                 ) {
                     Text(
                         text = stringResource(id = R.string.customize_colors),
-                        style = MaterialTheme.typography.titleLarge.copy(
+                        style = AppTypography.headlineStyle.copy(
                             fontWeight = FontWeight.Bold,
                             letterSpacing = (-0.02).em
                         ),
@@ -983,7 +984,7 @@ fun LyricsV2(
                     Spacer(modifier = Modifier.height(20.dp))
                     Text(
                         text = stringResource(id = R.string.customize_colors),
-                        style = MaterialTheme.typography.titleSmall.copy(
+                        style = AppTypography.labelStyle.copy(
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         ),
@@ -1124,9 +1125,9 @@ private fun LyricsLineV2(
                 if (word.text == " ") {
                     Text(
                         text = " ",
-                        style = MaterialTheme.typography.headlineMedium.copy(
+                        style = AppTypography.sectionStyle.copy(
                             fontSize = if (isLineAllBackground) (baseFontSize * 0.82f).sp else baseFontSize.sp,
-                            fontFamily = lyricsFontFamily ?: MaterialTheme.typography.headlineMedium.fontFamily,
+                            fontFamily = lyricsFontFamily ?: AppTypography.sectionStyle.fontFamily,
                         ),
                         color = Color.Transparent,
                     )
@@ -1166,9 +1167,9 @@ private fun LyricsLineV2(
                 if (word.text == " ") {
                     Text(
                         text = " ",
-                        style = MaterialTheme.typography.headlineMedium.copy(
+                        style = AppTypography.sectionStyle.copy(
                             fontSize = (baseFontSize * 0.65f).sp,
-                            fontFamily = lyricsFontFamily ?: MaterialTheme.typography.headlineMedium.fontFamily,
+                            fontFamily = lyricsFontFamily ?: AppTypography.sectionStyle.fontFamily,
                         ),
                         color = Color.Transparent,
                     )
@@ -1263,12 +1264,12 @@ private fun AnimatedWordV2(
         // Layer 1: Base text (always dimmed)
         Text(
             text = word.text,
-            style = MaterialTheme.typography.headlineMedium.copy(
+            style = AppTypography.sectionStyle.copy(
                 fontSize = actualFontSize.sp,
                 fontWeight = fontWeight,
                 fontStyle = FontStyle.Normal,
                 lineHeight = (actualFontSize * 1.35f).sp,
-                fontFamily = lyricsFontFamily ?: MaterialTheme.typography.headlineMedium.fontFamily,
+                fontFamily = lyricsFontFamily ?: AppTypography.sectionStyle.fontFamily,
             ),
             color = textColor.copy(alpha = if (isBackground) inactiveAlpha * 0.7f else inactiveAlpha),
         )
@@ -1277,12 +1278,12 @@ private fun AnimatedWordV2(
         if (isWordComplete || isWordActive || isLinePast) {
             Text(
                 text = word.text,
-                style = MaterialTheme.typography.headlineMedium.copy(
+                style = AppTypography.sectionStyle.copy(
                     fontSize = actualFontSize.sp,
                     fontWeight = fontWeight,
                     fontStyle = FontStyle.Normal,
                     lineHeight = (actualFontSize * 1.35f).sp,
-                    fontFamily = lyricsFontFamily ?: MaterialTheme.typography.headlineMedium.fontFamily,
+                    fontFamily = lyricsFontFamily ?: AppTypography.sectionStyle.fontFamily,
                     shadow = if (glowAlpha > 0f) {
                         Shadow(
                             color = textColor.copy(alpha = glowAlpha),

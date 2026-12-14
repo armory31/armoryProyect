@@ -7,6 +7,7 @@
 
 
 package com.ruben.spotitube.ui.component
+import com.ruben.spotitube.AppTypography
 
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
@@ -108,13 +109,13 @@ fun LazyGridScope.gridMenuItem(
             )
             Text(
                 text = stringResource(title),
-                style = MaterialTheme.typography.labelLarge,
+                style = AppTypography.labelStyle,
                 textAlign = TextAlign.Center,
                 maxLines = 2,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(with(LocalDensity.current) {
-                        MaterialTheme.typography.labelLarge.lineHeight.toDp() * 2
+                        AppTypography.labelStyle.lineHeight.toDp() * 2
                     })
             )
         }
@@ -192,7 +193,7 @@ fun LazyGridScope.sleepTimerGridMenu(
                 text = if (enabled) makeTimeString(sleepTimerTimeLeft) else stringResource(
                     id = R.string.sleep_timer
                 ),
-                style = MaterialTheme.typography.labelLarge,
+                style = AppTypography.labelStyle,
                 textAlign = TextAlign.Center,
                 maxLines = 2,
                 modifier = Modifier.fillMaxWidth()

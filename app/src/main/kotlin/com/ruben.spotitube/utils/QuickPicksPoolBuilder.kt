@@ -71,66 +71,82 @@ object QuickPicksPoolBuilder {
 
             val groups = parseRegionGroups(rawGroupsString, context)
 
-            val cSongs = mutableListOf<SongItem>()
-            val dSongs = mutableListOf<SongItem>()
-
-            for (group in groups) {
-                val groupChartsDeferreds = group.codes.map { code ->
-                    async {
-                        semaphore.withPermit {
-                            runCatching {
-                                YouTube.getChartsPage(country = code).getOrNull()
-                            }.getOrNull()
+            val groupResults = groups.map { group ->
+                async {
+                    val groupChartsDeferreds = group.codes.map { code ->
+                        async {
+                            semaphore.withPermit {
+                                runCatching {
+                                    YouTube.getChartsPage(country = code).getOrNull()
+                                }.getOrNull()
+                            }
                         }
                     }
-                }
-                val groupChartsPages = groupChartsDeferreds.awaitAll().filterNotNull()
-                val groupTrendingSongs = groupChartsPages
-                    .flatMap { page -> page.sections }
-                    .filter { it.chartType == ChartsPage.ChartType.TRENDING }
-                    .flatMap { it.items }
-                    .filterIsInstance<SongItem>()
-                    .distinctBy { it.id }
-                    .take(20)
+                    val groupChartsPages = groupChartsDeferreds.awaitAll().filterNotNull()
+                    val groupTrendingSongs = groupChartsPages
+                        .flatMap { page -> page.sections }
+                        .filter { it.chartType == ChartsPage.ChartType.TRENDING }
+                        .flatMap { it.items }
+                        .filterIsInstance<SongItem>()
+                        .distinctBy { it.id }
+                        .take(20)
 
-                cSongs.addAll(groupTrendingSongs)
-
-                val categorizedDeferreds = group.codes.map { code ->
-                    async {
-                        semaphore.withPermit {
-                            runCatching {
-                                YouTube.newReleasesCategorized(gl = code).getOrNull()
-                            }.getOrNull()
+                    val categorizedDeferreds = group.codes.map { code ->
+                        async {
+                            semaphore.withPermit {
+                                runCatching {
+                                    YouTube.newReleasesCategorized(gl = code).getOrNull()
+                                }.getOrNull()
+                            }
                         }
                     }
-                }
-                val categorizedPages = categorizedDeferreds.awaitAll().filterNotNull()
-                val combinedReleaseItems = categorizedPages.flatMap { page ->
-                    page.albums + page.singles + page.eps
-                }.distinctBy { it.id }
+                    val categorizedPages = categorizedDeferreds.awaitAll().filterNotNull()
+                    val combinedReleaseItems = categorizedPages.flatMap { page ->
+                        page.albums + page.singles + page.eps
+                    }.distinctBy { it.id }
 
-                val selectedReleases = combinedReleaseItems.shuffled().take(10)
+                    val selectedReleases = combinedReleaseItems.shuffled().take(5)
 
-                val albumSongDeferreds = selectedReleases.map { releaseItem ->
-                    async {
-                        semaphore.withPermit {
-                            runCatching {
-                                YouTube.album(releaseItem.browseId).getOrNull()?.songs?.randomOrNull()
-                            }.getOrNull()
+                    val albumSongDeferreds = selectedReleases.map { releaseItem ->
+                        async {
+                            semaphore.withPermit {
+                                runCatching {
+                                    YouTube.album(releaseItem.browseId).getOrNull()?.songs?.randomOrNull()
+                                }.getOrNull()
+                            }
                         }
                     }
+                    val releaseSongs = albumSongDeferreds.awaitAll().filterNotNull()
+                    Pair(groupTrendingSongs, releaseSongs)
                 }
-                val releaseSongs = albumSongDeferreds.awaitAll().filterNotNull()
-                dSongs.addAll(releaseSongs)
-            }
+            }.awaitAll()
+
+            val cSongs = groupResults.flatMap { it.first }
+            val dSongs = groupResults.flatMap { it.second }
 
             Pair(cSongs, dSongs)
         }
 
+        val top50SongsDeferred = async {
+            runCatching {
+                database.mostPlayedSongs(0, 50).first()
+            }.getOrDefault(emptyList()).map { song ->
+                QuickPickEntry(
+                    id = song.id,
+                    title = song.title,
+                    artistId = song.artists.firstOrNull()?.id,
+                    artistName = song.artists.firstOrNull()?.name,
+                    thumbnailUrl = song.thumbnailUrl,
+                    duration = song.song.duration,
+                )
+            }
+        }
+
         val aSongs = savedArtistsDeferred.await()
         val (cSongs, dSongs) = groupsDataDeferred.await()
+        val top50Entries = top50SongsDeferred.await()
 
-        (aSongs + cSongs + dSongs)
+        val otherEntries = (aSongs + cSongs + dSongs)
             .distinctBy { it.id }
             .map { song ->
                 val firstArtist = song.artists?.firstOrNull()
@@ -143,5 +159,7 @@ object QuickPicksPoolBuilder {
                     duration = song.duration ?: 0,
                 )
             }
+
+        (top50Entries + otherEntries).distinctBy { it.id }
     }
 }

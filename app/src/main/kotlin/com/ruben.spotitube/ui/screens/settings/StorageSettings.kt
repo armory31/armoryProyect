@@ -7,6 +7,7 @@
 
 
 package com.ruben.spotitube.ui.screens.settings
+import com.ruben.spotitube.AppTypography
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -56,6 +57,7 @@ import com.ruben.spotitube.R
 import com.ruben.spotitube.constants.MaxCanvasCacheSizeKey
 import com.ruben.spotitube.constants.MaxImageCacheSizeKey
 import com.ruben.spotitube.constants.MaxSongCacheSizeKey
+import com.ruben.spotitube.constants.PauseListenHistoryKey
 import com.ruben.spotitube.constants.SmartTrimmerKey
 import com.ruben.spotitube.extensions.directorySizeBytes
 import com.ruben.spotitube.extensions.tryOrNull
@@ -102,6 +104,10 @@ fun StorageSettings(
     val (maxCanvasCacheSize, onMaxCanvasCacheSizeChange) = rememberPreference(
         key = MaxCanvasCacheSizeKey,
         defaultValue = 256,
+    )
+    val (pauseListenHistory, onPauseListenHistoryChange) = rememberPreference(
+        key = PauseListenHistoryKey,
+        defaultValue = false,
     )
     var clearCacheDialog by remember { mutableStateOf(false) }
     var clearDownloads by remember { mutableStateOf(false) }
@@ -326,6 +332,12 @@ fun StorageSettings(
             )
         }
 
+        if (maxSongCacheSize == 0) {
+            WarningNotice(
+                message = stringResource(R.string.song_cache_disabled_warning),
+            )
+        }
+
         // --- Section: Image cache ---
         CacheCard(
             icon = R.drawable.image,
@@ -423,10 +435,67 @@ fun StorageSettings(
             )
         }
 
+        // --- Section: Playback History ---
+        CacheCard(
+            icon = R.drawable.history,
+            title = stringResource(R.string.playback_history_settings_title),
+            description = if (!pauseListenHistory) {
+                stringResource(R.string.enabled)
+            } else {
+                stringResource(R.string.disabled)
+            },
+            progress = null,
+            actions = {
+                SwitchPreference(
+                    title = { Text(stringResource(R.string.pause_listen_history)) },
+                    description = stringResource(R.string.pause_listen_history_description),
+                    checked = !pauseListenHistory,
+                    onCheckedChange = { isSaved -> onPauseListenHistoryChange(!isSaved) },
+                )
+            }
+        )
 
+        if (pauseListenHistory) {
+            WarningNotice(
+                message = stringResource(R.string.history_disabled_warning),
+            )
+        }
 
     }
 }
+}
+
+@Composable
+private fun WarningNotice(
+    message: String,
+    modifier: Modifier = Modifier,
+) {
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp),
+        shape = RoundedCornerShape(14.dp),
+        border = BorderStroke(1.dp, ArmoryColors.Copper2.copy(alpha = 0.5f)),
+        colors = CardDefaults.cardColors(containerColor = ArmoryColors.Copper2.copy(alpha = 0.12f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+    ) {
+        Row(
+            modifier = Modifier.padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.info),
+                contentDescription = null,
+                tint = ArmoryColors.Copper1,
+                modifier = Modifier.padding(end = 12.dp),
+            )
+            Text(
+                text = message,
+                style = AppTypography.captionStyle,
+                color = ArmoryColors.Copper1,
+            )
+        }
+    }
 }
 
 @Composable
@@ -455,12 +524,12 @@ Card(
         Column {
             Text(
                 text = stringResource(R.string.total_storage_usage),
-                style = MaterialTheme.typography.labelMedium,
+                style = AppTypography.labelStyle,
                 color = ArmoryColors.TextMuted,
             )
             Text(
                 text = formatFileSize(usedBytes),
-                style = MaterialTheme.typography.titleLarge,
+                style = AppTypography.headlineStyle,
                 color = ArmoryColors.Gold1,
             )
         }
@@ -506,12 +575,12 @@ fun CacheCard(
                 Column(Modifier.weight(1f)) {
                     Text(
                         title,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = AppTypography.titleStyle,
                         color = ArmoryColors.Gold1,
                     )
                     Text(
                         description,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = AppTypography.bodyStyle,
                         color = ArmoryColors.TextMuted,
                     )
                 }
@@ -531,7 +600,7 @@ fun CacheCard(
                     // percent label
                     Text(
                         text = "${(progress * 100).toInt()}%",
-                        style = MaterialTheme.typography.bodySmall,
+                        style = AppTypography.captionStyle,
                         color = ArmoryColors.Gold1,
                     )
                 }

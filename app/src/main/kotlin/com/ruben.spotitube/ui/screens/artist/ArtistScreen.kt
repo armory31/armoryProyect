@@ -7,6 +7,7 @@
 
 
 package com.ruben.spotitube.ui.screens.artist
+import com.ruben.spotitube.AppTypography
 
 import com.ruben.spotitube.ArmoryColors
 import androidx.compose.foundation.BorderStroke
@@ -544,7 +545,7 @@ fun ArtistScreen(
                             // Artist Name
                             Text(
                                 text = artistName ?: stringResource(R.string.unknown_artist),
-                                style = MaterialTheme.typography.headlineMedium,
+                                style = AppTypography.sectionStyle,
                                 fontFamily = GlobalFont,
                                 fontWeight = FontWeight.Bold,
                                 textAlign = TextAlign.Center,
@@ -575,7 +576,7 @@ fun ArtistScreen(
                                         } else {
                                             description
                                         },
-                                        style = MaterialTheme.typography.bodyMedium,
+                                        style = AppTypography.bodyStyle,
                                         textAlign = TextAlign.Center,
                                         maxLines = maxLines,
                                         overflow = TextOverflow.Ellipsis
@@ -584,7 +585,7 @@ fun ArtistScreen(
                                     if (!isExpanded && description.length > 100) {
                                         Text(
                                             text = stringResource(R.string.more),
-                                            style = MaterialTheme.typography.labelMedium,
+                                            style = AppTypography.labelStyle,
                                             fontWeight = FontWeight.Medium,
                                             modifier = Modifier.padding(top = 4.dp)
                                         )
@@ -683,7 +684,7 @@ fun ArtistScreen(
                                         Spacer(modifier = Modifier.width(8.dp))
                                         Text(
                                             text = stringResource(R.string.subscribe),
-                                            style = MaterialTheme.typography.labelLarge
+                                            style = AppTypography.labelStyle
                                         )
                                     }
                                 }
@@ -732,7 +733,7 @@ fun ArtistScreen(
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
                                         text = stringResource(R.string.shuffle),
-                                        style = MaterialTheme.typography.labelLarge,
+                                        style = AppTypography.labelStyle,
                                         maxLines = 1
                                     )
                                 }
@@ -764,7 +765,7 @@ fun ArtistScreen(
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text(
                                         text = stringResource(R.string.radio),
-                                        style = MaterialTheme.typography.labelLarge,
+                                        style = AppTypography.labelStyle,
                                         maxLines = 1
                                     )
                                 }
@@ -873,7 +874,7 @@ fun ArtistScreen(
                                     ) {
                                         Text(
                                             text = stringResource(R.string.view_all),
-                                            style = MaterialTheme.typography.labelLarge,
+                                            style = AppTypography.labelStyle,
                                             color = MaterialTheme.colorScheme.primary,
                                             modifier = Modifier
                                                 .fillMaxWidth()
@@ -1135,14 +1136,14 @@ private fun StatItem(
     ) {
         Text(
             text = value,
-            style = MaterialTheme.typography.titleLarge,
+            style = AppTypography.headlineStyle,
             fontFamily = GlobalFont,
             fontWeight = FontWeight.Bold,
             color = valueColor
         )
         Text(
             text = label,
-            style = MaterialTheme.typography.bodyMedium,
+            style = AppTypography.bodyStyle,
             color = labelColor
         )
     }

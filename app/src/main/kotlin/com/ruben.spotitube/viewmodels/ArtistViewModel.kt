@@ -36,7 +36,6 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import timber.log.Timber
 import javax.inject.Inject
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -104,7 +103,6 @@ class ArtistViewModel @Inject constructor(
     }
 
     fun toggleSaved() {
-        Timber.d("[LOCAL_SAVE_DEBUG] ArtistViewModel: Intentando cambiar estado de suscripción para ${artistPage?.artist?.title ?: "local artist"}")
         val artist = libraryArtist.value?.artist ?: artistPage?.artist?.let {
             SavedArtistEntity(
                 id = it.id,

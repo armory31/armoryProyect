@@ -4,8 +4,6 @@
  * Licensed Under GPL-3.0 | see git history for contributors
  */
 
-
-
 package com.ruben.spotitube.ui.component
 
 import androidx.compose.animation.core.animateDpAsState
@@ -22,21 +20,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,10 +42,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.core.graphics.toColorInt
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ruben.spotitube.AppTypography
 import com.ruben.spotitube.R
 import com.ruben.spotitube.db.MusicDatabase
 import com.ruben.spotitube.db.entities.TagEntity
@@ -110,89 +103,72 @@ fun TagsManagementDialog(
         )
     }
 
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+    DefaultDialog(
+        onDismiss = onDismiss,
+        fillWidth = true,
+        title = {
+            Text(
+                text = stringResource(R.string.manage_tags),
+                style = AppTypography.sectionStyle,
+                color = ArmoryDialogDefaults.titleColor
+            )
+        },
+        buttons = {
+            Button(
+                onClick = onDismiss,
+                colors = ArmoryDialogDefaults.buttonColors,
+            ) {
+                Text(stringResource(android.R.string.ok))
+            }
+        }
     ) {
-        Surface(
+        FlowRow(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(24.dp),
-            shape = AlertDialogDefaults.shape,
-            color = AlertDialogDefaults.containerColor,
-            tonalElevation = AlertDialogDefaults.TonalElevation
+                .weight(1f, fill = false)
+                .verticalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(ArmoryDialogDefaults.chipSpacing),
+            verticalArrangement = Arrangement.spacedBy(ArmoryDialogDefaults.chipSpacing)
         ) {
-            Column(
-                modifier = Modifier.padding(24.dp)
-            ) {
-                Text(
-                    text = stringResource(R.string.manage_tags),
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                FlowRow(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .weight(1f, fill = false)
-                        .verticalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    allTags.forEach { tag ->
-                        EditableTagChip(
-                            tag = tag,
-                            onEdit = {
-                                tagToEdit = tag
-                                showAddTagDialog = true
-                            },
-                            onColorClick = {
-                                showColorPicker = tag
-                            },
-                            onRemove = {
-                                coroutineScope.launch(Dispatchers.IO) {
-                                    database.withTransaction {
-                                        delete(tag)
-                                    }
-                                }
+            allTags.forEach { tag ->
+                EditableTagChip(
+                    tag = tag,
+                    onEdit = {
+                        tagToEdit = tag
+                        showAddTagDialog = true
+                    },
+                    onColorClick = {
+                        showColorPicker = tag
+                    },
+                    onRemove = {
+                        coroutineScope.launch(Dispatchers.IO) {
+                            database.withTransaction {
+                                delete(tag)
                             }
-                        )
-                    }
-
-                    Surface(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .clickable { showAddTagDialog = true },
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceVariant,
-                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
-                    ) {
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier.size(40.dp)
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.add),
-                                contentDescription = stringResource(R.string.add_tag),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(20.dp)
-                            )
                         }
                     }
-                }
+                )
+            }
 
-                Spacer(modifier = Modifier.height(24.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End
+            Surface(
+                modifier = Modifier
+                    .size(ArmoryDialogDefaults.addButtonSize)
+                    .clip(ArmoryDialogDefaults.addButtonShape)
+                    .clickable { showAddTagDialog = true },
+                shape = ArmoryDialogDefaults.addButtonShape,
+                color = ArmoryDialogDefaults.addButtonContainerColor,
+                border = BorderStroke(ArmoryDialogDefaults.separatorChipBorderWidth, ArmoryDialogDefaults.addButtonBorderColor)
+            ) {
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.size(ArmoryDialogDefaults.addButtonSize)
                 ) {
-                    Button(onClick = onDismiss) {
-                        Text(stringResource(android.R.string.ok))
-                    }
+                    Icon(
+                        painter = painterResource(R.drawable.add),
+                        contentDescription = stringResource(R.string.add_tag),
+                        tint = ArmoryDialogDefaults.addButtonIconTint,
+                        modifier = Modifier.size(ArmoryDialogDefaults.chipColorCircleSize)
+                    )
                 }
             }
         }
@@ -220,62 +196,75 @@ private fun AddEditTagDialog(
         )
     }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(if (tag == null) stringResource(R.string.add_tag) else stringResource(R.string.edit_tag)) },
-        text = {
-            Column {
-                OutlinedTextField(
-                    value = tagName,
-                    onValueChange = { tagName = it },
-                    label = { Text(stringResource(R.string.tag_name)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                Text(
-                    text = stringResource(R.string.tag_color),
-                    style = MaterialTheme.typography.labelLarge
-                )
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(CircleShape)
-                            .background(Color(selectedColor.toColorInt()))
-                            .clickable { showColorPicker = true }
-                    )
-                    
-                    Text(
-                        text = stringResource(R.string.tap_to_change_color),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
+    DefaultDialog(
+        onDismiss = onDismiss,
+        title = {
+            Text(
+                text = if (tag == null) stringResource(R.string.add_tag) else stringResource(R.string.edit_tag),
+                style = AppTypography.sectionStyle,
+                color = ArmoryDialogDefaults.titleColor
+            )
         },
-        confirmButton = {
+        buttons = {
+            TextButton(
+                onClick = onDismiss,
+                colors = ArmoryDialogDefaults.textButtonColors,
+            ) {
+                Text(
+                    text = stringResource(android.R.string.cancel),
+                    color = ArmoryDialogDefaults.cancelButtonColor
+                )
+            }
+            Spacer(modifier = Modifier.width(ArmoryDialogDefaults.buttonSpacing))
             Button(
                 onClick = { onSave(tagName, selectedColor) },
-                enabled = tagName.isNotBlank()
+                enabled = tagName.isNotBlank(),
+                colors = ArmoryDialogDefaults.buttonColors,
             ) {
                 Text(stringResource(R.string.save))
             }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(android.R.string.cancel))
+        }
+    ) {
+        Column {
+            OutlinedTextField(
+                value = tagName,
+                onValueChange = { tagName = it },
+                label = { Text(stringResource(R.string.tag_name)) },
+                singleLine = true,
+                colors = ArmoryDialogDefaults.textFieldColors,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(modifier = Modifier.height(ArmoryDialogDefaults.titleContentSpacerHeight))
+
+            Text(
+                text = stringResource(R.string.tag_color),
+                style = AppTypography.labelStyle,
+                color = ArmoryDialogDefaults.bodyColor
+            )
+
+            Spacer(modifier = Modifier.height(ArmoryDialogDefaults.smallSpacerHeight))
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(ArmoryDialogDefaults.buttonSpacing)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(ArmoryDialogDefaults.colorPickerItemSize)
+                        .clip(CircleShape)
+                        .background(Color(selectedColor.toColorInt()))
+                        .clickable { showColorPicker = true }
+                )
+
+                Text(
+                    text = stringResource(R.string.tap_to_change_color),
+                    style = AppTypography.captionStyle,
+                    color = ArmoryDialogDefaults.secondaryTextColor
+                )
             }
         }
-    )
+    }
 }
 
 @Composable
@@ -284,45 +273,60 @@ private fun ColorPickerDialog(
     onDismiss: () -> Unit,
     onColorSelected: (String) -> Unit
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.choose_color)) },
-        text = {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth()
+    DefaultDialog(
+        onDismiss = onDismiss,
+        maxWidth = ArmoryDialogDefaults.colorPickerMaxWidth,
+        title = {
+            Text(
+                text = stringResource(R.string.choose_color),
+                style = AppTypography.sectionStyle,
+                color = ArmoryDialogDefaults.titleColor
+            )
+        },
+        buttons = {
+            TextButton(
+                onClick = onDismiss,
+                colors = ArmoryDialogDefaults.textButtonColors,
             ) {
-                TagEntity.DEFAULT_COLORS.forEach { color ->
-                    val isSelected = color == currentColor
-                    val size by animateDpAsState(if (isSelected) 48.dp else 40.dp, label = "colorSize")
-                    
-                    Box(
-                        modifier = Modifier
-                            .size(size)
-                            .clip(CircleShape)
-                            .background(Color(color.toColorInt()))
-                            .clickable { onColorSelected(color) },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (isSelected) {
-                            Icon(
-                                painter = painterResource(R.drawable.check),
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.size(24.dp)
-                            )
-                        }
+                Text(
+                    text = stringResource(android.R.string.ok),
+                    color = ArmoryDialogDefaults.confirmButtonColor
+                )
+            }
+        }
+    ) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(ArmoryDialogDefaults.chipSpacing),
+            verticalArrangement = Arrangement.spacedBy(ArmoryDialogDefaults.chipSpacing),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            TagEntity.DEFAULT_COLORS.forEach { color ->
+                val isSelected = color == currentColor
+                val size by animateDpAsState(
+                    if (isSelected) ArmoryDialogDefaults.colorPickerSelectedItemSize else ArmoryDialogDefaults.colorPickerItemSize,
+                    label = "colorSize"
+                )
+
+                Box(
+                    modifier = Modifier
+                        .size(size)
+                        .clip(CircleShape)
+                        .background(Color(color.toColorInt()))
+                        .clickable { onColorSelected(color) },
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (isSelected) {
+                        Icon(
+                            painter = painterResource(R.drawable.check),
+                            contentDescription = null,
+                            tint = ArmoryDialogDefaults.colorPickerCheckIconTint,
+                            modifier = Modifier.size(ArmoryDialogDefaults.colorPickerCheckIconSize)
+                        )
                     }
                 }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(android.R.string.ok))
-            }
         }
-    )
+    }
 }
 
 @Composable
@@ -333,25 +337,25 @@ private fun EditableTagChip(
     onRemove: () -> Unit
 ) {
     val backgroundColor = remember(tag.color) {
-        Color(tag.color.toColorInt()).copy(alpha = 0.2f)
+        Color(tag.color.toColorInt()).copy(alpha = ArmoryDialogDefaults.chipAlpha)
     }
     val contentColor = remember(tag.color) {
         Color(tag.color.toColorInt())
     }
 
     Surface(
-        shape = RoundedCornerShape(20.dp),
+        shape = ArmoryDialogDefaults.chipShape,
         color = backgroundColor,
-        border = BorderStroke(1.5.dp, contentColor)
+        border = BorderStroke(ArmoryDialogDefaults.chipBorderWidth, contentColor)
     ) {
         Row(
-            modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+            modifier = Modifier.padding(ArmoryDialogDefaults.chipPadding),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            horizontalArrangement = Arrangement.spacedBy(ArmoryDialogDefaults.tagChipEditableEndPadding)
         ) {
             Box(
                 modifier = Modifier
-                    .size(20.dp)
+                    .size(ArmoryDialogDefaults.chipColorCircleSize)
                     .clip(CircleShape)
                     .background(contentColor)
                     .clickable(onClick = onColorClick)
@@ -359,27 +363,27 @@ private fun EditableTagChip(
 
             Text(
                 text = tag.name,
-                style = MaterialTheme.typography.bodyMedium,
+                style = AppTypography.bodyStyle,
                 color = contentColor,
                 modifier = Modifier
-                    .clip(RoundedCornerShape(4.dp))
+                    .clip(ArmoryDialogDefaults.chipTextShape)
                     .clickable(onClick = onEdit)
-                    .padding(horizontal = 4.dp)
+                    .padding(horizontal = ArmoryDialogDefaults.tagChipEditableEndPadding)
             )
 
             Box(
                 modifier = Modifier
-                    .size(24.dp)
-                    .clip(CircleShape)
+                    .size(ArmoryDialogDefaults.chipRemoveButtonSize)
+                    .clip(ArmoryDialogDefaults.chipRemoveShape)
                     .clickable(onClick = onRemove)
-                    .background(contentColor.copy(alpha = 0.2f)),
+                    .background(contentColor.copy(alpha = ArmoryDialogDefaults.chipAlpha)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     painter = painterResource(R.drawable.close),
                     contentDescription = null,
                     tint = contentColor,
-                    modifier = Modifier.size(14.dp)
+                    modifier = Modifier.size(ArmoryDialogDefaults.chipRemoveIconSize)
                 )
             }
         }

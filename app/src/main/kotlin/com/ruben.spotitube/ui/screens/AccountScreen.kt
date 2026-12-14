@@ -5,6 +5,7 @@
  */
 
 package com.ruben.spotitube.ui.screens
+import com.ruben.spotitube.AppTypography
 
 import android.app.Activity
 import android.content.Intent
@@ -17,6 +18,11 @@ import android.widget.Toast
 import java.io.FileOutputStream
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ruben.spotitube.ui.LocalRestoreCoordinator
+import com.ruben.spotitube.utils.dataStore
+import com.ruben.spotitube.constants.InitialRestorePendingKey
+import kotlinx.coroutines.flow.first
 import com.ruben.spotitube.ArmoryGradients
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -85,6 +91,7 @@ import com.ruben.spotitube.playback.MusicService
 import java.io.File
 import com.ruben.spotitube.constants.AccountAvatarUriKey
 import com.ruben.spotitube.constants.AccountNameKey
+import com.ruben.spotitube.constants.PauseListenHistoryKey
 import com.ruben.spotitube.ui.component.ActionPromptDialog
 import com.ruben.spotitube.ui.component.TextFieldDialog
 import com.ruben.spotitube.utils.SessionManager
@@ -110,6 +117,7 @@ fun AccountScreen(
     
     val (accountNamePref, onAccountNameChange) = rememberPreference(AccountNameKey, "")
     val (accountAvatarUriPref, onAccountAvatarUriChange) = rememberPreference(AccountAvatarUriKey, "")
+    val (pauseListenHistory) = rememberPreference(PauseListenHistoryKey, false)
     val currentUser = remember { FirebaseAuth.getInstance().currentUser }
 
     val accountEmail = session.getEmail().ifEmpty { currentUser?.email ?: "" }
@@ -124,7 +132,8 @@ fun AccountScreen(
     var showLogoutProgress by rememberSaveable { mutableStateOf(false) }
     var showEditNameDialog by rememberSaveable { mutableStateOf(false) }
     var isBackupLoading by remember { mutableStateOf(false) }
-    var isRestoreLoading by remember { mutableStateOf(false) }
+    val restoreCoordinator = LocalRestoreCoordinator.current
+    val isRestoring by restoreCoordinator.isRestoring.collectAsStateWithLifecycle()
     val backupRestoreViewModel: BackupRestoreViewModel = hiltViewModel()
 
     val exportCsvLauncher = rememberLauncherForActivityResult(
@@ -217,7 +226,7 @@ fun AccountScreen(
         )
     }
 
-    if (isRestoreLoading) {
+    if (isRestoring) {
         AlertDialog(
             onDismissRequest = { },
             confirmButton = { },
@@ -267,21 +276,27 @@ fun AccountScreen(
                 showLogoutConfirmation = false
                 showLogoutProgress = true
                 coroutineScope.launch {
-                    val success = syncManager.handleLogout(context)
+                    val result = syncManager.handleLogout(context)
                     showLogoutProgress = false
-                    if (success) {
-                        playerConnection?.service?.stopAndClearPlayback()
-                        File(context.filesDir, MusicService.PERSISTENT_QUEUE_FILE).delete()
-                        File(context.filesDir, MusicService.PERSISTENT_AUTOMIX_FILE).delete()
-                        File(context.filesDir, MusicService.PERSISTENT_PLAYER_STATE_FILE).delete()
-                        session.logout()
-                        (context as? Activity)?.finish()
-                        context.startActivity(Intent(context, LoginActivity::class.java))
-                    } else {
-                        if (syncManager.profilePushFailed) {
-                            Toast.makeText(context, R.string.profile_push_failed_warning, Toast.LENGTH_LONG).show()
-                        } else {
-                            Toast.makeText(context, R.string.logout_no_connection_warning, Toast.LENGTH_LONG).show()
+                    when (result) {
+                        com.ruben.spotitube.sync.LogoutResult.SUCCESS -> {
+                            playerConnection?.service?.stopAndClearPlayback()
+                            File(context.filesDir, MusicService.PERSISTENT_QUEUE_FILE).delete()
+                            File(context.filesDir, MusicService.PERSISTENT_AUTOMIX_FILE).delete()
+                            File(context.filesDir, MusicService.PERSISTENT_PLAYER_STATE_FILE).delete()
+                            session.logout()
+                            (context as? Activity)?.finish()
+                            context.startActivity(Intent(context, LoginActivity::class.java))
+                        }
+                        com.ruben.spotitube.sync.LogoutResult.RESTORE_PENDING -> {
+                            restoreCoordinator.showLogoutConfirmDialog()
+                        }
+                        com.ruben.spotitube.sync.LogoutResult.PUSH_FAILED -> {
+                            if (syncManager.profilePushFailed) {
+                                Toast.makeText(context, R.string.profile_push_failed_warning, Toast.LENGTH_LONG).show()
+                            } else {
+                                Toast.makeText(context, R.string.logout_no_connection_warning, Toast.LENGTH_LONG).show()
+                            }
                         }
                     }
                 }
@@ -290,7 +305,7 @@ fun AccountScreen(
             content = {
                 Text(
                     text = stringResource(R.string.logout_confirmation_message),
-                    style = MaterialTheme.typography.bodyMedium
+                    style = AppTypography.bodyStyle
                 )
             }
         )
@@ -384,7 +399,7 @@ fun AccountScreen(
             ) {
                 Text(
                     text = accountName,
-                    style = MaterialTheme.typography.headlineMedium,
+                    style = AppTypography.sectionStyle,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
@@ -403,7 +418,7 @@ fun AccountScreen(
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = accountEmail,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = AppTypography.bodyStyle,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -415,7 +430,7 @@ fun AccountScreen(
             // ── Cabecera CUENTA ──
             Text(
                 text = "Cuenta",
-                style = MaterialTheme.typography.titleLarge,
+                style = AppTypography.headlineStyle,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
@@ -440,9 +455,14 @@ fun AccountScreen(
                         AccountSettingItem(R.drawable.fire, stringResource(R.string.music_together), stringResource(R.string.integration)) { navController.navigate("settings/music_together") },
                         AccountSettingItem(R.drawable.add_circle, "Guardar copia de seguridad en Firebase", "Subida manual inmediata a la nube", isLoading = isBackupLoading) {
                             coroutineScope.launch {
-                                isBackupLoading = true
-                                try {
-                                    if (isInternetAvailable(context)) {
+                                if (isInternetAvailable(context)) {
+                                    val isPending = context.dataStore.data.first()[InitialRestorePendingKey] ?: false
+                                    if (isPending) {
+                                        Toast.makeText(context, "Restauración pendiente: restaura primero tu biblioteca", Toast.LENGTH_LONG).show()
+                                        return@launch
+                                    }
+                                    isBackupLoading = true
+                                    try {
                                         val pushSuccess = syncManager.pushLibraryToCloud()
                                         if (!pushSuccess) {
                                             Toast.makeText(context, "Error al guardar copia", Toast.LENGTH_SHORT).show()
@@ -451,34 +471,18 @@ fun AccountScreen(
                                         } else {
                                             Toast.makeText(context, "Copia de seguridad guardada con éxito", Toast.LENGTH_SHORT).show()
                                         }
-                                    } else {
-                                        Toast.makeText(context, "Sin conexión a internet", Toast.LENGTH_SHORT).show()
+                                    } catch (_: Exception) {
+                                        Toast.makeText(context, "Error al guardar copia", Toast.LENGTH_SHORT).show()
+                                    } finally {
+                                        isBackupLoading = false
                                     }
-                                } catch (_: Exception) {
-                                    Toast.makeText(context, "Error al guardar copia", Toast.LENGTH_SHORT).show()
-                                } finally {
-                                    isBackupLoading = false
+                                } else {
+                                    Toast.makeText(context, "Sin conexión a internet", Toast.LENGTH_SHORT).show()
                                 }
                             }
                         },
-                        AccountSettingItem(R.drawable.cached, "Restaurar copia de seguridad en Firebase", "Descarga e importación manual desde la nube", isLoading = isRestoreLoading) {
-                            coroutineScope.launch {
-                                isRestoreLoading = true
-                                try {
-                                    if (isInternetAvailable(context)) {
-                                        syncManager.restoreProfile()
-                                        val lib = syncManager.getUserLibrary()
-                                        syncManager.applyLibraryToLocal(lib)
-                                        Toast.makeText(context, "Biblioteca restaurada con éxito", Toast.LENGTH_SHORT).show()
-                                    } else {
-                                        Toast.makeText(context, "Sin conexión a internet", Toast.LENGTH_SHORT).show()
-                                    }
-                                } catch (e: Exception) {
-                                    Toast.makeText(context, e.message ?: "Error al restaurar copia", Toast.LENGTH_LONG).show()
-                                } finally {
-                                    isRestoreLoading = false
-                                }
-                            }
+                        AccountSettingItem(R.drawable.cached, "Restaurar copia de seguridad en Firebase", "Descarga e importación manual desde la nube", isLoading = isRestoring) {
+                            restoreCoordinator.executeRestore(isManual = true)
                         },
                         AccountSettingItem(
                             R.drawable.ic_download,
@@ -523,7 +527,7 @@ fun AccountScreen(
 
             // ── Cabecera AJUSTES ──
             Text(                text = "Ajustes",
-                style = MaterialTheme.typography.titleLarge,
+                style = AppTypography.headlineStyle,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
@@ -544,10 +548,28 @@ fun AccountScreen(
                 border = BorderStroke(1.5.dp, ArmoryGradients.MetallicSilver)
             ) {
                 Column {
-                    val settingsItems = listOf(
-                        AccountSettingItem(R.drawable.storage, stringResource(R.string.storage), stringResource(R.string.cache)) { navController.navigate("settings/storage") },
-                        AccountSettingItem(R.drawable.update, stringResource(R.string.updates), BuildConfig.VERSION_NAME) { navController.navigate("settings/update") },
-                    )
+                    val settingsItems = buildList {
+                        if (!pauseListenHistory) {
+                            add(
+                                AccountSettingItem(
+                                    R.drawable.trending_up,
+                                    stringResource(R.string.stats),
+                                    stringResource(R.string.stats_subtitle),
+                                ) { navController.navigate("stats") }
+                            )
+                            add(
+                                AccountSettingItem(
+                                    R.drawable.calendar_today,
+                                    stringResource(R.string.year_in_music),
+                                    stringResource(R.string.year_in_music_subtitle),
+                                ) { navController.navigate("year_in_music") }
+                            )
+                        }
+                        add(AccountSettingItem(R.drawable.storage, stringResource(R.string.storage), stringResource(R.string.cache)) { navController.navigate("settings/storage") })
+                        add(AccountSettingItem(R.drawable.update, stringResource(R.string.updates), BuildConfig.VERSION_NAME) { navController.navigate("settings/update") })
+                        // TEMPORAL-TEST
+                        add(AccountSettingItem(R.drawable.edit, "Muestra de estilo", "Vista previa de ArmoryTheme") { navController.navigate("style_showcase") })
+                    }
 
                     settingsItems.forEachIndexed { index, item ->
                         AccountOptionRow(
@@ -621,14 +643,14 @@ private fun AccountOptionRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleMedium,
+                style = AppTypography.titleStyle,
                 fontWeight = FontWeight.SemiBold,
                 color = titleColor
             )
             Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
+                style = AppTypography.captionStyle,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }

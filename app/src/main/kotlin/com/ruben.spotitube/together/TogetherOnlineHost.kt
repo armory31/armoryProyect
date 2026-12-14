@@ -12,6 +12,7 @@ import com.google.firebase.database.ChildEventListener
 import com.google.firebase.database.DataSnapshot
 import com.google.firebase.database.DatabaseError
 import com.google.firebase.database.ServerValue
+import com.google.firebase.database.ValueEventListener
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
@@ -52,6 +53,10 @@ class TogetherOnlineHost(
     @Volatile private var lastWrittenState: TogetherRoomState? = null
     @Volatile private var lastWriteElapsedMs: Long = 0L
 
+    @Volatile private var serverTimeOffsetMs: Long = 0L
+    @Volatile private var offsetReady: Boolean = false
+    private var offsetListener: ValueEventListener? = null
+
     private data class Guest(
         val participantId: String,
         val name: String,
@@ -64,6 +69,8 @@ class TogetherOnlineHost(
 
     suspend fun currentSettings(): TogetherRoomSettings = mutex.withLock { settings }
 
+    fun serverNowMs(): Long? = if (offsetReady) System.currentTimeMillis() + serverTimeOffsetMs else null
+
     suspend fun connect() {
         if (connected) return
         val uid = TogetherFirebase.currentUid()
@@ -73,6 +80,7 @@ class TogetherOnlineHost(
         }
 
         try {
+            attachOffsetListener()
             sessionRef.child("meta").child("hostConnected").onDisconnect().setValue(false).await()
             TogetherFirebase.code(code).onDisconnect().removeValue().await()
             sessionRef.child("meta").child("hostConnected").setValue(true).await()
@@ -201,12 +209,13 @@ class TogetherOnlineHost(
             previous.copy(
                 positionMs = roomState.positionMs,
                 sentAtServerMs = roomState.sentAtServerMs,
+                hostSentAtServerMs = roomState.hostSentAtServerMs,
             ) != roomState
         val expectedPosition = previous?.let {
             it.positionMs + if (it.isPlaying) (now - lastWriteElapsedMs).coerceAtLeast(0L) else 0L
         }
-        val positionDrifted = expectedPosition == null || abs(roomState.positionMs - expectedPosition) > 1_500L
-        val shouldWrite = stateChanged || positionDrifted || now - lastWriteElapsedMs >= 5_000L
+        val positionDrifted = expectedPosition == null || abs(roomState.positionMs - expectedPosition) > 600L
+        val shouldWrite = stateChanged || positionDrifted || now - lastWriteElapsedMs >= 2_000L
         if (!shouldWrite) return
 
         try {
@@ -403,7 +412,26 @@ class TogetherOnlineHost(
         }
     }
 
+    private fun attachOffsetListener() {
+        if (offsetListener != null) return
+        val offsetRef = TogetherFirebase.db.getReference(".info/serverTimeOffset")
+        val listener = object : ValueEventListener {
+            override fun onDataChange(snapshot: DataSnapshot) {
+                serverTimeOffsetMs = snapshot.getValue(Long::class.java) ?: 0L
+                offsetReady = true
+            }
+            override fun onCancelled(error: DatabaseError) {}
+        }
+        offsetListener = listener
+        offsetRef.addValueEventListener(listener)
+    }
+
     private fun removeListeners() {
+        offsetListener?.let {
+            TogetherFirebase.db.getReference(".info/serverTimeOffset").removeEventListener(it)
+        }
+        offsetListener = null
+        offsetReady = false
         hostInboxListener?.let(inboxRef::removeEventListener)
         guestsListener?.let(guestsRef::removeEventListener)
         hostInboxListener = null

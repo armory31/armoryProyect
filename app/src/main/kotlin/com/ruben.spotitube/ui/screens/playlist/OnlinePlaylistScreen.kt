@@ -7,6 +7,7 @@
 
 
 package com.ruben.spotitube.ui.screens.playlist
+import com.ruben.spotitube.AppTypography
 
 import com.ruben.spotitube.ArmoryColors
 import com.ruben.spotitube.ArmoryArtworkBackdrop
@@ -375,7 +376,7 @@ fun OnlinePlaylistScreen(
                                             buildAnnotatedString {
                                                 withStyle(
                                                     style =
-                                                        MaterialTheme.typography.titleMedium
+                                                        AppTypography.titleStyle
                                                             .copy(
                                                                 fontWeight = FontWeight.Normal,
                                                                 color = ArtistNameColor
@@ -589,12 +590,12 @@ fun OnlinePlaylistScreen(
                             ) {
                                 Text(
                                     text = stringResource(R.string.empty_playlist),
-                                    style = MaterialTheme.typography.titleLarge
+                                    style = AppTypography.headlineStyle
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Text(
                                     text = stringResource(R.string.empty_playlist_desc),
-                                    style = MaterialTheme.typography.bodyMedium,
+                                    style = AppTypography.bodyStyle,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
@@ -683,13 +684,13 @@ fun OnlinePlaylistScreen(
                                 Spacer(modifier = Modifier.height(16.dp))
                                 Text(
                                     text = stringResource(R.string.playlist_private_title),
-                                    style = MaterialTheme.typography.titleLarge,
+                                    style = AppTypography.headlineStyle,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Text(
                                     text = stringResource(R.string.playlist_private_desc),
-                                    style = MaterialTheme.typography.bodyMedium,
+                                    style = AppTypography.bodyStyle,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     textAlign = TextAlign.Center
                                 )
@@ -701,7 +702,7 @@ fun OnlinePlaylistScreen(
                                         } else {
                                             stringResource(R.string.playlist_not_found)
                                         },
-                                    style = MaterialTheme.typography.titleLarge,
+                                    style = AppTypography.headlineStyle,
                                     color =
                                         if (error != null) MaterialTheme.colorScheme.error
                                         else MaterialTheme.colorScheme.onSurface
@@ -714,7 +715,7 @@ fun OnlinePlaylistScreen(
                                         } else {
                                             stringResource(R.string.playlist_not_found_desc)
                                         },
-                                    style = MaterialTheme.typography.bodyMedium,
+                                    style = AppTypography.bodyStyle,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 if (error != null) {
@@ -748,7 +749,7 @@ fun OnlinePlaylistScreen(
                     val count = wrappedSongs.count { it.isSelected }
                     Text(
                         text = pluralStringResource(R.plurals.n_song, count, count),
-                        style = MaterialTheme.typography.titleLarge
+                        style = AppTypography.headlineStyle
                     )
                 } else if (isSearching) {
                     TextField(
@@ -757,11 +758,11 @@ fun OnlinePlaylistScreen(
                         placeholder = {
                             Text(
                                 text = stringResource(R.string.search),
-                                style = MaterialTheme.typography.titleMedium
+                                style = AppTypography.titleStyle
                             )
                         },
                         singleLine = true,
-                        textStyle = MaterialTheme.typography.titleMedium,
+                        textStyle = AppTypography.titleStyle,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                         colors =
                             TextFieldDefaults.colors(
@@ -776,7 +777,7 @@ fun OnlinePlaylistScreen(
                 } else {
                     Text(
                         text = playlist?.title.orEmpty(),
-                        style = MaterialTheme.typography.titleLarge,
+                        style = AppTypography.headlineStyle,
                         color = MainHeadingColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -889,7 +890,7 @@ private fun MetadataChip(
             )
             Text(
                 text = text,
-                style = MaterialTheme.typography.labelMedium,
+                style = AppTypography.labelStyle,
                 color = textColor ?: MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1
             )
@@ -913,7 +914,7 @@ private fun MetadataChip(
             )
             Text(
                 text = text,
-                style = MaterialTheme.typography.labelMedium,
+                style = AppTypography.labelStyle,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1
             )

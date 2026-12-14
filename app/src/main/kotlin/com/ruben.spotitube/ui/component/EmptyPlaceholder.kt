@@ -7,6 +7,7 @@
 
 
 package com.ruben.spotitube.ui.component
+import com.ruben.spotitube.AppTypography
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image
@@ -67,7 +68,7 @@ fun EmptyPlaceholder(
 
             Text(
                 text = text,
-                style = MaterialTheme.typography.titleMedium,
+                style = AppTypography.titleStyle,
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                 textAlign = TextAlign.Center,

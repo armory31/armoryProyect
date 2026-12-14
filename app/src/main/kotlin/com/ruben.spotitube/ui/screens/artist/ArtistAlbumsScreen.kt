@@ -7,6 +7,7 @@
 
 
 package com.ruben.spotitube.ui.screens.artist
+import com.ruben.spotitube.AppTypography
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
@@ -109,7 +110,7 @@ fun ArtistAlbumsScreen(
 
                     Text(
                         text = pluralStringResource(R.plurals.n_album, albums.size, albums.size),
-                        style = MaterialTheme.typography.titleSmall
+                        style = AppTypography.labelStyle
                     )
                 }
             }

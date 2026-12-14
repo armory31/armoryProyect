@@ -4,15 +4,12 @@
  * Licensed Under GPL-3.0 | see git history for contributors
  */
 
-
-
- package com.ruben.spotitube.utils
+package com.ruben.spotitube.utils
 
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
-import androidx.core.graphics.createBitmap
 import androidx.media3.common.util.BitmapLoader
 import coil3.imageLoader
 import coil3.request.ErrorResult
@@ -25,8 +22,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.guava.future
-import kotlin.math.roundToInt
-import androidx.core.graphics.scale
 import kotlin.time.Duration.Companion.milliseconds
 
 class CoilBitmapLoader(
@@ -37,78 +32,53 @@ class CoilBitmapLoader(
 
     override fun decodeBitmap(data: ByteArray): ListenableFuture<Bitmap> =
         scope.future(Dispatchers.IO) {
-            try {
-                if (data.isEmpty()) {
-                    throw IllegalArgumentException("Empty image data")
-                }
-
-                BitmapFactory.decodeByteArray(data, 0, data.size)?.also { bitmap ->
-                    return@future bitmap
-                }
-
-                throw IllegalStateException("Could not decode image data")
-            } catch (e: Exception) {
-                reportException(e)
-                return@future createBitmap(64, 64)
+            if (data.isEmpty()) {
+                throw IllegalArgumentException("Empty image data")
             }
+
+            BitmapFactory.decodeByteArray(data, 0, data.size)
+                ?: throw IllegalStateException("Could not decode image data")
         }
 
     override fun loadBitmap(uri: Uri): ListenableFuture<Bitmap> =
         scope.future(Dispatchers.IO) {
-            val density = context.resources.displayMetrics.density
-            val maxIconSizePx = (density * 128f).roundToInt().coerceIn(128, 512)
+            val targetSize = 256
             val attempts = 3
+            var lastException: Throwable? = null
             for (attempt in 1..attempts) {
                 try {
                     val request = ImageRequest.Builder(context)
-                        .data(uri)
+                        .data(uri.toString())
                         .allowHardware(false)
-                        .size(maxIconSizePx, maxIconSizePx)
+                        .size(targetSize, targetSize)
                         .build()
 
                     when (val result = context.imageLoader.execute(request)) {
                         is SuccessResult -> {
-                            try {
-                                val bitmap = result.image.toBitmap()
-                                val scaled =
-                                    if (bitmap.width <= 0 || bitmap.height <= 0) {
-                                        null
-                                    } else if (bitmap.width <= maxIconSizePx && bitmap.height <= maxIconSizePx) {
-                                        bitmap
-                                    } else {
-                                        val scale =
-                                            minOf(
-                                                maxIconSizePx.toFloat() / bitmap.width.toFloat(),
-                                                maxIconSizePx.toFloat() / bitmap.height.toFloat(),
-                                            )
-                                        val targetWidth = (bitmap.width * scale).roundToInt().coerceAtLeast(1)
-                                        val targetHeight = (bitmap.height * scale).roundToInt().coerceAtLeast(1)
-                                        bitmap.scale(targetWidth, targetHeight)
-                                    }
-
-                                if (scaled == null) {
-                                    return@future createBitmap(64, 64)
+                            val bitmap = result.image.toBitmap()
+                            val formattedBitmap =
+                                if (bitmap.config != Bitmap.Config.ARGB_8888) {
+                                    bitmap.copy(Bitmap.Config.ARGB_8888, false)
+                                } else {
+                                    bitmap
                                 }
-
-                                return@future scaled.copy(Bitmap.Config.ARGB_8888, false)
-                            } catch (e: Exception) {
-                                reportException(e)
-                            }
+                            return@future formattedBitmap
                         }
 
                         is ErrorResult -> {
+                            lastException = result.throwable
                             reportException(result.throwable)
                         }
                     }
                 } catch (e: Exception) {
+                    lastException = e
                     reportException(e)
                 }
 
                 if (attempt < attempts) {
                     delay((250L * attempt).milliseconds)
-                    continue
                 }
             }
-            createBitmap(64, 64)
+            throw lastException ?: IllegalStateException("Could not load bitmap for uri=$uri")
         }
 }

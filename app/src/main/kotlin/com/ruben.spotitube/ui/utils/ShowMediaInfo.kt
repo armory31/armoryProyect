@@ -5,6 +5,7 @@
  */
 
 package com.ruben.spotitube.ui.utils
+import com.ruben.spotitube.AppTypography
 
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -264,7 +265,7 @@ private fun SectionTitle(icon: Int, title: String) {
             tint = MaterialTheme.colorScheme.primary
         )
         Spacer(Modifier.width(8.dp))
-        Text(title, style = MaterialTheme.typography.titleMedium)
+        Text(title, style = AppTypography.titleStyle)
     }
 }
 
@@ -285,12 +286,12 @@ private fun MediaRow(
                 tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Spacer(Modifier.width(6.dp))
-            Text(label, style = MaterialTheme.typography.labelMedium)
+            Text(label, style = AppTypography.labelStyle)
         }
 
         Text(
             text = value,
-            style = MaterialTheme.typography.titleMedium,
+            style = AppTypography.titleStyle,
             modifier = Modifier
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
@@ -322,13 +323,13 @@ private fun InfoBlock(icon: Int, label: String, text: String) {
             Spacer(Modifier.width(8.dp))
 
             if (label.isNotEmpty()) {
-                Text(label, style = MaterialTheme.typography.labelMedium)
+                Text(label, style = AppTypography.labelStyle)
             }
         }
 
         BasicText(
             text = text,
-            style = MaterialTheme.typography.titleMedium.copy(
+            style = AppTypography.titleStyle.copy(
                 color = MaterialTheme.colorScheme.onBackground
             ),
             modifier = Modifier.padding(start = 28.dp, top = 6.dp)
@@ -349,10 +350,10 @@ private fun StatColumn(icon: Int, label: String, value: String) {
 
         Spacer(Modifier.height(6.dp))
 
-        Text(label, style = MaterialTheme.typography.labelMedium)
+        Text(label, style = AppTypography.labelStyle)
 
         Spacer(Modifier.height(4.dp))
 
-        Text(value, style = MaterialTheme.typography.titleSmall)
+        Text(value, style = AppTypography.labelStyle)
     }
 }

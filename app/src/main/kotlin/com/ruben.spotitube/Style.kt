@@ -6,11 +6,11 @@
 package com.ruben.spotitube
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import com.ruben.spotitube.ui.component.NavigationTitle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -20,28 +20,25 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialExpressiveTheme
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SliderColors
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.TopAppBarScrollBehavior
-import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -50,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
@@ -57,8 +55,10 @@ import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.palette.graphics.Palette
+import com.ruben.spotitube.ui.component.NavigationTitle
 
 // ── 1. TIPOGRAFÍA Y JERARQUÍA ────────────────────────────────────────────────
 val GlobalFont = FontFamily(Font(R.font.baskerville))
@@ -68,6 +68,18 @@ val SectionHeadingColor = ArmoryColors.Gold1
 val ArtistNameColor = SectionHeadingColor
 val SubsectionAndMetadataColor = ArmoryColors.Gold0
 
+data class ArmoryTypography(
+    val brandStyle: TextStyle,
+    val displayStyle: TextStyle,
+    val headlineStyle: TextStyle,
+    val sectionStyle: TextStyle,
+    val titleStyle: TextStyle,
+    val bodyStyle: TextStyle,
+    val labelStyle: TextStyle,
+    val captionStyle: TextStyle,
+)
+
+private val brandStyle    = TextStyle(fontFamily = GlobalFont, fontWeight = FontWeight.Bold, fontSize = 40.sp, lineHeight = 48.sp, letterSpacing = 4.sp, brush = ArmoryGradients.HeaderGold)
 private val displayStyle  = TextStyle(fontFamily = GlobalFont, fontWeight = FontWeight.Bold, fontSize = 32.sp, lineHeight = 40.sp, brush = ArmoryGradients.HeaderGold)
 private val headlineStyle = TextStyle(fontFamily = GlobalFont, fontWeight = FontWeight.Bold, fontSize = 24.sp, lineHeight = 32.sp, color = MainHeadingColor)
 private val sectionStyle  = TextStyle(fontFamily = GlobalFont, fontWeight = FontWeight.Bold, fontSize = 20.sp, lineHeight = 28.sp, color = SectionHeadingColor)
@@ -76,22 +88,15 @@ private val bodyStyle     = TextStyle(fontFamily = GlobalFont, fontWeight = Font
 private val labelStyle    = TextStyle(fontFamily = GlobalFont, fontWeight = FontWeight.Bold, fontSize = 14.sp, lineHeight = 20.sp, color = SubsectionAndMetadataColor)
 private val captionStyle  = TextStyle(fontFamily = GlobalFont, fontWeight = FontWeight.Normal, fontSize = 12.sp, lineHeight = 16.sp, color = SubsectionAndMetadataColor)
 
-val AppTypography = Typography(
-    displayLarge = displayStyle,
-    displayMedium = displayStyle,
-    displaySmall = displayStyle,
-    headlineLarge = headlineStyle,
-    titleLarge = headlineStyle,
-    headlineMedium = sectionStyle,
-    headlineSmall = sectionStyle,
-    titleMedium = titleStyle,
-    bodyLarge = bodyStyle,
-    bodyMedium = bodyStyle,
-    titleSmall = labelStyle,
-    labelLarge = labelStyle,
-    labelMedium = labelStyle,
-    bodySmall = captionStyle,
-    labelSmall = captionStyle
+val AppTypography = ArmoryTypography(
+    brandStyle = brandStyle,
+    displayStyle = displayStyle,
+    headlineStyle = headlineStyle,
+    sectionStyle = sectionStyle,
+    titleStyle = titleStyle,
+    bodyStyle = bodyStyle,
+    labelStyle = labelStyle,
+    captionStyle = captionStyle,
 )
 
 // ── 2. COLORES Y SUPERFICIES (ArmoryColors) ──────────────────────────────────
@@ -394,17 +399,6 @@ data class LyricsGlassStyle(
     }
 }
 
-// ── 5. ESTRUCTURAS DE PLAYLISTS Y ICONOS ────────────────────────────────────
-enum class PlaylistIconType { VINYL, CROWN, GUITAR, NOTES, DIAMOND, FLAME }
-
-data class PlaylistItem(
-    val id: String,
-    val title: String,
-    val subtitle: String,
-    val gradientColors: List<Color>,
-    val iconType: PlaylistIconType
-)
-
 // ── 6. DESLIZADORES DE REPRODUCTOR (PlayerSliderColors) ─────────────────────
 object PlayerSliderColors {
     @Composable
@@ -451,9 +445,7 @@ fun DynamicPlayerBackground(
 // ── 8. TEMA MATERIAL 3 (ArmoryTheme) ────────────────────────────────────────
 @Composable
 fun ArmoryTheme(
-    pureBlack: Boolean = true,
     themeColor: Color? = null,
-    seedPalette: Any? = null,
     content: @Composable () -> Unit
 ) {
     val colorScheme = ColorScheme(
@@ -505,14 +497,13 @@ fun ArmoryTheme(
 
     MaterialExpressiveTheme(
         colorScheme = animatedColorScheme,
-        typography = AppTypography,
         content = content
     )
 }
 
 @Composable
 private fun animateColorScheme(targetColorScheme: ColorScheme): ColorScheme {
-    val animSpec = spring<Color>(stiffness = androidx.compose.animation.core.Spring.StiffnessLow)
+    val animSpec = spring<Color>(stiffness = Spring.StiffnessLow)
     @Composable
     fun anim(target: Color, label: String) = animateColorAsState(target, animSpec, label = label).value
 
@@ -556,13 +547,13 @@ private fun animateColorScheme(targetColorScheme: ColorScheme): ColorScheme {
     )
 }
 
-// ── PASO 2: COMPARTIDOS ─────────────────────────────────────────────────────
+// ── 9. COMPONENTES COMPARTIDOS ──────────────────────────────────────────────
 @Composable
 fun ArmoryIcon(icon: ImageVector, contentDescription: String?, modifier: Modifier = Modifier, active: Boolean = true) =
     Icon(icon, contentDescription, modifier, if (active) ArmoryColors.Gold2 else ArmoryColors.TextMuted)
 
 @Composable
-fun ArmoryIcon(painter: androidx.compose.ui.graphics.painter.Painter, contentDescription: String?, modifier: Modifier = Modifier, active: Boolean = true) =
+fun ArmoryIcon(painter: Painter, contentDescription: String?, modifier: Modifier = Modifier, active: Boolean = true) =
     Icon(painter, contentDescription, modifier, if (active) ArmoryColors.Gold2 else ArmoryColors.TextMuted)
 
 @Composable
@@ -572,7 +563,7 @@ fun ArmoryIconButton(icon: ImageVector, contentDescription: String?, onClick: ()
     }
 
 @Composable
-fun ArmoryIconButton(painter: androidx.compose.ui.graphics.painter.Painter, contentDescription: String?, onClick: () -> Unit, modifier: Modifier = Modifier, active: Boolean = true, overImage: Boolean = false) =
+fun ArmoryIconButton(painter: Painter, contentDescription: String?, onClick: () -> Unit, modifier: Modifier = Modifier, active: Boolean = true, overImage: Boolean = false) =
     IconButton(onClick = onClick, modifier = if (overImage) modifier.background(ArmoryColors.AbsoluteBlack.copy(alpha = 0.5f), CircleShape) else modifier) {
         ArmoryIcon(painter, contentDescription, active = active)
     }
@@ -591,7 +582,7 @@ fun ArmoryTopBar(
     actions: @Composable RowScope.() -> Unit = {}
 ) {
     val titleContent: @Composable () -> Unit = {
-        Text(title, color = MainHeadingColor, style = MaterialTheme.typography.headlineMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(title, color = MainHeadingColor, style = AppTypography.sectionStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
     val navigationContent: @Composable () -> Unit = {
         if (onBack != null) IconButton(
@@ -697,11 +688,10 @@ fun SectionHeader(
     } else {
         Text(
             text = text,
-            color = SectionHeadingColor,
             modifier = modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 12.dp),
-            style = MaterialTheme.typography.headlineMedium
+            style = AppTypography.sectionStyle
         )
     }
 }
@@ -713,7 +703,7 @@ fun ArmoryButton(
     modifier: Modifier = Modifier,
     brush: Brush = ArmoryGradients.MetallicGold,
     icon: ImageVector? = null,
-    painter: androidx.compose.ui.graphics.painter.Painter? = null
+    painter: Painter? = null
 ) = Row(
     modifier.defaultMinSize(minHeight = 44.dp).clip(CircleShape).background(brush)
         .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 24.dp),
@@ -722,6 +712,6 @@ fun ArmoryButton(
     CompositionLocalProvider(LocalContentColor provides ArmoryColors.AbsoluteBlack) {
         if (icon != null) { Icon(icon, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)) }
         if (painter != null) { Icon(painter, null, Modifier.size(20.dp)); Spacer(Modifier.width(8.dp)) }
-        Text(text, color = ArmoryColors.AbsoluteBlack, style = MaterialTheme.typography.labelLarge)
+        Text(text, color = ArmoryColors.AbsoluteBlack, style = AppTypography.labelStyle)
     }
 }

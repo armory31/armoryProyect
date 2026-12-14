@@ -7,6 +7,7 @@
 
 
 package com.ruben.spotitube.ui.component
+import com.ruben.spotitube.AppTypography
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -207,7 +208,7 @@ fun ThumbnailCornerRadiusModal(
                         ) {
                             Text(
                                 text = "${thumbnailCornerRadius.roundToInt()}dp",
-                                style = MaterialTheme.typography.titleMedium,
+                                style = AppTypography.titleStyle,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 fontWeight = FontWeight.Bold
                             )
@@ -240,7 +241,7 @@ fun ThumbnailCornerRadiusModal(
                             label = {
                                 Text(
                                     text = stringResource(id = R.string.custom),
-                                    style = MaterialTheme.typography.bodyMedium
+                                    style = AppTypography.bodyStyle
                                 )
                             },
                             colors = FilterChipDefaults.filterChipColors(
@@ -270,7 +271,7 @@ fun ThumbnailCornerRadiusModal(
                             label = {
                                 Text(
                                     text = stringResource(id = R.string.custom_value),
-                                    style = MaterialTheme.typography.bodyMedium
+                                    style = AppTypography.bodyStyle
                                 )
                             },
                             singleLine = true,
@@ -278,7 +279,7 @@ fun ThumbnailCornerRadiusModal(
                             trailingIcon = {
                                 Text(
                                     text = "dp",
-                                    style = MaterialTheme.typography.bodyMedium,
+                                    style = AppTypography.bodyStyle,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             },
@@ -290,7 +291,7 @@ fun ThumbnailCornerRadiusModal(
                     Column(modifier = Modifier.fillMaxWidth()) {
                         Text(
                             text = stringResource(id = R.string.adjust_radius),
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = AppTypography.bodyStyle,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
 
@@ -302,7 +303,7 @@ fun ThumbnailCornerRadiusModal(
                         ) {
                             Text(
                                 text = "0",
-                                style = MaterialTheme.typography.bodySmall,
+                                style = AppTypography.captionStyle,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
 
@@ -326,7 +327,7 @@ fun ThumbnailCornerRadiusModal(
 
                             Text(
                                 text = "45",
-                                style = MaterialTheme.typography.bodySmall,
+                                style = AppTypography.captionStyle,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
@@ -336,7 +337,7 @@ fun ThumbnailCornerRadiusModal(
                                 id = R.string.corner_radius,
                                 thumbnailCornerRadius.roundToInt()
                             ),
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = AppTypography.bodyStyle,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(top = 8.dp),
@@ -365,7 +366,7 @@ fun ThumbnailCornerRadiusModal(
                         ) {
                             Text(
                                 text = stringResource(id = R.string.cancel_button),
-                                style = MaterialTheme.typography.labelLarge
+                                style = AppTypography.labelStyle
                             )
                         }
 
@@ -390,7 +391,7 @@ fun ThumbnailCornerRadiusModal(
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Text(
                                     text = stringResource(id = R.string.ok_button),
-                                    style = MaterialTheme.typography.labelLarge
+                                    style = AppTypography.labelStyle
                                 )
                             }
                         }
@@ -426,7 +427,7 @@ private fun ChipsGrid(
                         label = {
                             Text(
                                 text = "${value.roundToInt()}",
-                                style = MaterialTheme.typography.bodyMedium
+                                style = AppTypography.bodyStyle
                             )
                         },
                         colors = FilterChipDefaults.filterChipColors(

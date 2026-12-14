@@ -18,6 +18,7 @@ import com.ruben.spotitube.innertube.models.WatchEndpoint.WatchEndpointMusicSupp
 import com.ruben.spotitube.innertube.models.WatchEndpoint.WatchEndpointMusicSupportedConfigs.WatchEndpointMusicConfig.Companion.MUSIC_VIDEO_TYPE_UGC
 import com.ruben.spotitube.models.MediaMetadata
 import com.ruben.spotitube.models.toMediaMetadata
+import com.ruben.spotitube.ui.utils.highRes
 
 const val ExtraIsMusicVideo = "com.ruben.spotitube.extra.IS_MUSIC_VIDEO"
 
@@ -37,9 +38,10 @@ fun Song.toMediaItem() =
                 .setTitle(song.title)
                 .setSubtitle(artists.joinToString { it.name })
                 .setArtist(artists.joinToString { it.name })
-                .setArtworkUri(song.thumbnailUrl?.toUri())
+                .setArtworkUri(song.thumbnailUrl?.highRes()?.toUri())
                 .setAlbumTitle(song.albumName)
                 .setMediaType(MEDIA_TYPE_MUSIC)
+                .setDurationMs(song.duration.takeIf { it > 0 }?.let { it * 1000L })
                 .setExtras(Bundle().apply { putBoolean(ExtraIsMusicVideo, false) })
                 .build(),
         ).build()
@@ -57,9 +59,10 @@ fun SongItem.toMediaItem() =
                 .setTitle(title)
                 .setSubtitle(artists.joinToString { it.name })
                 .setArtist(artists.joinToString { it.name })
-                .setArtworkUri(thumbnail.toUri())
+                .setArtworkUri(thumbnail.highRes().toUri())
                 .setAlbumTitle(album?.name)
                 .setMediaType(MEDIA_TYPE_MUSIC)
+                .setDurationMs(duration?.takeIf { it > 0 }?.let { it * 1000L })
                 .setExtras(Bundle().apply { putBoolean(ExtraIsMusicVideo, isMusicVideo()) })
                 .build(),
         ).build()
@@ -77,9 +80,10 @@ fun MediaMetadata.toMediaItem() =
                 .setTitle(title)
                 .setSubtitle(artists.joinToString { it.name })
                 .setArtist(artists.joinToString { it.name })
-                .setArtworkUri(thumbnailUrl?.toUri())
+                .setArtworkUri(thumbnailUrl?.highRes()?.toUri())
                 .setAlbumTitle(album?.title)
                 .setMediaType(MEDIA_TYPE_MUSIC)
+                .setDurationMs(duration.takeIf { it > 0 }?.let { it * 1000L })
                 .setExtras(Bundle().apply { putBoolean(ExtraIsMusicVideo, false) })
                 .build(),
         ).build()

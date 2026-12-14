@@ -20,16 +20,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -43,7 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import com.ruben.spotitube.AppTypography
 import com.ruben.spotitube.R
 import com.ruben.spotitube.constants.ALL_SELECTABLE_COUNTRY_CODES
 import com.ruben.spotitube.constants.RegionGroup
@@ -58,75 +54,81 @@ fun RegionGroupsEditorDialog(
     var tempGroups by remember(groups) { mutableStateOf(groups) }
     var editingGroupIndex by remember { mutableStateOf<Int?>(null) }
 
+    val untitledGroupStr = stringResource(R.string.untitled_group)
+    val defaultGroupNameFormat = stringResource(R.string.default_group_name_format)
+
     // Sub-diálogo para seleccionar países de un grupo
     editingGroupIndex?.let { index ->
         val group = tempGroups.getOrNull(index)
         if (group != null) {
             var selectedCodes by remember(group.codes) { mutableStateOf(group.codes.toSet()) }
-            AlertDialog(
-                onDismissRequest = { editingGroupIndex = null },
+            DefaultDialog(
+                onDismiss = { editingGroupIndex = null },
                 title = {
                     Text(
-                        text = "Países (${group.name.ifBlank { "Sin nombre" }})",
-                        style = MaterialTheme.typography.titleMedium
+                        text = stringResource(R.string.region_group_countries_count, group.name.ifBlank { untitledGroupStr }),
+                        style = AppTypography.titleStyle,
+                        color = ArmoryDialogDefaults.titleColor
                     )
                 },
-                text = {
-                    LazyColumn(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 320.dp)
+                buttons = {
+                    TextButton(
+                        onClick = { editingGroupIndex = null },
+                        colors = ArmoryDialogDefaults.textButtonColors
                     ) {
-                        items(
-                            items = ALL_SELECTABLE_COUNTRY_CODES,
-                            key = { it }
-                        ) { code ->
-                            val isChecked = code in selectedCodes
-                            val name = getCountryDisplayName(code)
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        selectedCodes = if (isChecked) selectedCodes - code else selectedCodes + code
-                                    }
-                                    .padding(vertical = 4.dp, horizontal = 4.dp)
-                            ) {
-                                Checkbox(
-                                    checked = isChecked,
-                                    onCheckedChange = { checked ->
-                                        selectedCodes = if (checked) selectedCodes + code else selectedCodes - code
-                                    }
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text(
-                                    text = if (name.equals(code, ignoreCase = true)) code else "$name ($code)",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                            }
-                        }
+                        Text(stringResource(android.R.string.cancel))
                     }
-                },
-                confirmButton = {
+                    Spacer(modifier = Modifier.width(ArmoryDialogDefaults.buttonSpacing))
                     Button(
                         onClick = {
                             tempGroups = tempGroups.toMutableList().apply {
                                 this[index] = this[index].copy(codes = selectedCodes.toList())
                             }
                             editingGroupIndex = null
-                        }
+                        },
+                        colors = ArmoryDialogDefaults.buttonColors
                     ) {
                         Text(stringResource(R.string.ok))
                     }
-                },
-                dismissButton = {
-                    TextButton(onClick = { editingGroupIndex = null }) {
-                        Text(stringResource(R.string.cancel))
+                }
+            ) {
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = ArmoryDialogDefaults.reviewDialogMaxHeight)
+                ) {
+                    items(
+                        items = ALL_SELECTABLE_COUNTRY_CODES,
+                        key = { it }
+                    ) { code ->
+                        val isChecked = code in selectedCodes
+                        val name = getCountryDisplayName(code)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    selectedCodes = if (isChecked) selectedCodes - code else selectedCodes + code
+                                }
+                                .padding(ArmoryDialogDefaults.regionGroupItemPadding)
+                        ) {
+                            Checkbox(
+                                checked = isChecked,
+                                colors = ArmoryDialogDefaults.checkboxColors,
+                                onCheckedChange = { checked ->
+                                    selectedCodes = if (checked) selectedCodes + code else selectedCodes - code
+                                }
+                            )
+                            Spacer(modifier = Modifier.width(ArmoryDialogDefaults.regionGroupRowSpacerWidth))
+                            Text(
+                                text = if (name.equals(code, ignoreCase = true)) code else "$name ($code)",
+                                style = AppTypography.bodyStyle,
+                                color = ArmoryDialogDefaults.bodyColor
+                            )
+                        }
                     }
-                },
-                shape = RoundedCornerShape(24.dp)
-            )
+                }
+            }
         }
     }
 
@@ -135,140 +137,140 @@ fun RegionGroupsEditorDialog(
             tempGroups.none { it.name.isBlank() } &&
             tempGroups.none { it.codes.isEmpty() }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
+    DefaultDialog(
+        onDismiss = onDismiss,
+        fillWidth = true,
         title = {
             Text(
                 text = stringResource(R.string.select_countries),
-                style = MaterialTheme.typography.titleLarge
+                style = AppTypography.headlineStyle,
+                color = ArmoryDialogDefaults.titleColor
             )
         },
-        text = {
-            Column(
-                modifier = Modifier.fillMaxWidth()
+        buttons = {
+            TextButton(
+                onClick = onDismiss,
+                colors = ArmoryDialogDefaults.textButtonColors
             ) {
-                LazyColumn(
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 360.dp)
-                ) {
-                    itemsIndexed(
-                        items = tempGroups,
-                        key = { _, item -> item.id }
-                    ) { index, group ->
-                        Card(
-                            colors = CardDefaults.cardColors(
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
-                            ),
-                            shape = RoundedCornerShape(16.dp),
-                            modifier = Modifier.fillMaxWidth()
+                Text(stringResource(android.R.string.cancel))
+            }
+            Spacer(modifier = Modifier.width(ArmoryDialogDefaults.buttonSpacing))
+            Button(
+                onClick = { onConfirm(tempGroups) },
+                enabled = isApplyEnabled,
+                colors = ArmoryDialogDefaults.buttonColors
+            ) {
+                Text(stringResource(R.string.apply))
+            }
+        }
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(ArmoryDialogDefaults.regionGroupItemSpacing),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = ArmoryDialogDefaults.assignPlaylistsMaxHeight)
+            ) {
+                itemsIndexed(
+                    items = tempGroups,
+                    key = { _, item -> item.id }
+                ) { index, group ->
+                    Card(
+                        colors = CardDefaults.cardColors(
+                            containerColor = ArmoryDialogDefaults.containerColor
+                        ),
+                        shape = ArmoryDialogDefaults.regionGroupCardShape,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(ArmoryDialogDefaults.regionGroupCardPadding)
                         ) {
-                            Column(
-                                modifier = Modifier.padding(12.dp)
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth()
                             ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    OutlinedTextField(
-                                        value = group.name,
-                                        onValueChange = { newName ->
-                                            tempGroups = tempGroups.toMutableList().apply {
-                                                this[index] = this[index].copy(name = newName)
-                                            }
-                                        },
-                                        label = { Text("Nombre del grupo") },
-                                        singleLine = true,
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    IconButton(
-                                        onClick = {
-                                            tempGroups = tempGroups.toMutableList().apply {
-                                                removeAt(index)
-                                            }
+                                OutlinedTextField(
+                                    value = group.name,
+                                    onValueChange = { newName ->
+                                        tempGroups = tempGroups.toMutableList().apply {
+                                            this[index] = this[index].copy(name = newName)
                                         }
-                                    ) {
-                                        Icon(
-                                            painter = painterResource(R.drawable.delete),
-                                            contentDescription = "Borrar grupo",
-                                            tint = MaterialTheme.colorScheme.error
-                                        )
+                                    },
+                                    label = { Text(stringResource(R.string.group_name)) },
+                                    singleLine = true,
+                                    colors = ArmoryDialogDefaults.textFieldColors,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                IconButton(
+                                    onClick = {
+                                        tempGroups = tempGroups.toMutableList().apply {
+                                            removeAt(index)
+                                        }
                                     }
-                                }
-
-                                Spacer(modifier = Modifier.height(6.dp))
-
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    val summaryText = if (group.codes.isEmpty()) {
-                                        "Sin países seleccionados"
-                                    } else {
-                                        group.codes.joinToString(", ") { getCountryDisplayName(it) }
-                                    }
-                                    Text(
-                                        text = summaryText,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.weight(1f)
+                                    Icon(
+                                        painter = painterResource(R.drawable.delete),
+                                        contentDescription = stringResource(R.string.delete_group),
+                                        tint = ArmoryDialogDefaults.errorColor
                                     )
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    OutlinedButton(
-                                        onClick = { editingGroupIndex = index }
-                                    ) {
-                                        Text("Países (${group.codes.size})")
-                                    }
+                                }
+                            }
+
+                            Spacer(modifier = Modifier.height(ArmoryDialogDefaults.regionGroupSmallSpacer))
+
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                val summaryText = if (group.codes.isEmpty()) {
+                                    stringResource(R.string.no_countries_selected)
+                                } else {
+                                    group.codes.joinToString(", ") { getCountryDisplayName(it) }
+                                }
+                                Text(
+                                    text = summaryText,
+                                    style = AppTypography.captionStyle,
+                                    color = ArmoryDialogDefaults.secondaryTextColor,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                Spacer(modifier = Modifier.width(ArmoryDialogDefaults.regionGroupItemSpacing))
+                                OutlinedButton(
+                                    onClick = { editingGroupIndex = index },
+                                    colors = ArmoryDialogDefaults.outlinedButtonColors
+                                ) {
+                                    Text(stringResource(R.string.region_group_countries_count, group.codes.size.toString()))
                                 }
                             }
                         }
                     }
+                }
 
-                    item {
-                        OutlinedButton(
-                            onClick = {
-                                tempGroups = tempGroups + RegionGroup(
-                                    name = "Grupo ${tempGroups.size + 1}",
-                                    codes = emptyList()
-                                )
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 4.dp)
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.add),
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp)
+                item {
+                    OutlinedButton(
+                        onClick = {
+                            tempGroups = tempGroups + RegionGroup(
+                                name = String.format(defaultGroupNameFormat, tempGroups.size + 1),
+                                codes = emptyList()
                             )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("Añadir grupo")
-                        }
+                        },
+                        colors = ArmoryDialogDefaults.outlinedButtonColors,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(ArmoryDialogDefaults.regionGroupAddButtonTopPadding)
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.add),
+                            contentDescription = null,
+                            modifier = Modifier.size(ArmoryDialogDefaults.regionGroupAddButtonIconSize)
+                        )
+                        Spacer(modifier = Modifier.width(ArmoryDialogDefaults.regionGroupItemSpacing))
+                        Text(stringResource(R.string.add_group))
                     }
                 }
             }
-        },
-        confirmButton = {
-            Button(
-                onClick = { onConfirm(tempGroups) },
-                enabled = isApplyEnabled,
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                    disabledContainerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f),
-                    disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                )
-            ) {
-                Text(stringResource(R.string.apply))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.cancel))
-            }
-        },
-        shape = RoundedCornerShape(24.dp)
-    )
+        }
+    }
 }

@@ -7,6 +7,7 @@
 
 
 package com.ruben.spotitube.ui.screens.playlist
+import com.ruben.spotitube.AppTypography
 
 import com.ruben.spotitube.ArmoryGradients
 import com.ruben.spotitube.ArmoryArtworkBackdrop
@@ -278,7 +279,7 @@ fun CachePlaylistScreen(
                                             filteredSongs.size,
                                             filteredSongs.size
                                         ),
-                                        style = MaterialTheme.typography.labelMedium,
+                                        style = AppTypography.labelStyle,
                                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                                     )
                                 }
@@ -486,7 +487,7 @@ fun CachePlaylistScreen(
                         val count = wrappedSongs.count { it.isSelected }
                         Text(
                             text = pluralStringResource(R.plurals.n_song, count, count),
-                            style = MaterialTheme.typography.titleLarge
+                            style = AppTypography.headlineStyle
                         )
                     }
                     isSearching -> {
@@ -496,11 +497,11 @@ fun CachePlaylistScreen(
                             placeholder = {
                                 Text(
                                     text = stringResource(R.string.search),
-                                    style = MaterialTheme.typography.titleMedium
+                                    style = AppTypography.titleStyle
                                 )
                             },
                             singleLine = true,
-                            textStyle = MaterialTheme.typography.titleMedium,
+                            textStyle = AppTypography.titleStyle,
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                             colors = TextFieldDefaults.colors(
                                 focusedContainerColor = Color.Transparent,
@@ -517,7 +518,7 @@ fun CachePlaylistScreen(
                     else -> {
                         Text(
                             text = stringResource(R.string.cached_playlist),
-                            style = MaterialTheme.typography.titleLarge,
+                            style = AppTypography.headlineStyle,
                             color = MainHeadingColor,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis

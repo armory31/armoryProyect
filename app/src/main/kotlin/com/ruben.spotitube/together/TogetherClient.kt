@@ -60,9 +60,11 @@ class TogetherClient(
 
     @Volatile
     private var serverTimeOffsetMs: Long = 0L
+    @Volatile
+    private var offsetReady: Boolean = false
     private var offsetListener: ValueEventListener? = null
 
-    fun serverNowMs(): Long = System.currentTimeMillis() + serverTimeOffsetMs
+    fun serverNowMs(): Long? = if (offsetReady) System.currentTimeMillis() + serverTimeOffsetMs else null
 
     fun connectOnline(sessionId: String, displayName: String, photoBase64: String = "") {
         scope.launch {
@@ -182,6 +184,7 @@ class TogetherClient(
         val listener = object : ValueEventListener {
             override fun onDataChange(snapshot: DataSnapshot) {
                 serverTimeOffsetMs = snapshot.getValue(Long::class.java) ?: 0L
+                offsetReady = true
             }
             override fun onCancelled(error: DatabaseError) {}
         }
@@ -297,6 +300,7 @@ class TogetherClient(
             TogetherFirebase.db.getReference(".info/serverTimeOffset").removeEventListener(listener)
         }
         offsetListener = null
+        offsetReady = false
 
         onlineInboxListener?.let { listener -> onlineInboxRef?.removeEventListener(listener) }
         onlineStateListener?.let { listener ->

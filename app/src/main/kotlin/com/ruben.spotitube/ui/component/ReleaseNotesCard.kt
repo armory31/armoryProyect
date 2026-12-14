@@ -7,6 +7,7 @@
 
 
 package com.ruben.spotitube.ui.component
+import com.ruben.spotitube.AppTypography
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -54,13 +55,13 @@ fun ReleaseNotesCard() {
         ) {
             Text(
                 text = stringResource(R.string.release_notes),
-                style = MaterialTheme.typography.titleLarge
+                style = AppTypography.headlineStyle
             )
             Spacer(modifier = Modifier.height(8.dp))
             releaseNotes.forEach { note ->
                 Text(
                     text = "• $note",
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = AppTypography.bodyStyle,
                     modifier = Modifier.padding(vertical = 2.dp)
                 )
             }

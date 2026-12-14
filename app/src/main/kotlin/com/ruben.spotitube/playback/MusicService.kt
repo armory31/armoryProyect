@@ -4,8 +4,6 @@
  * Licensed Under GPL-3.0 | see git history for contributors
  */
 
-
-
 @file:Suppress("DEPRECATION")
 
 package com.ruben.spotitube.playback
@@ -38,15 +36,14 @@ import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.analytics.PlaybackStats
 import androidx.media3.exoplayer.analytics.PlaybackStatsListener
 import androidx.media3.exoplayer.source.ShuffleOrder.DefaultShuffleOrder
-import androidx.media3.session.CommandButton
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
+import androidx.media3.session.MediaSessionService
 import androidx.media3.session.MediaStyleNotificationHelper
-import com.ruben.spotitube.constants.MediaSessionConstants.CommandToggleSaved
-import com.ruben.spotitube.constants.MediaSessionConstants.CommandToggleStartRadio
-import com.ruben.spotitube.constants.MediaSessionConstants.CommandToggleRepeatMode
-import com.ruben.spotitube.constants.MediaSessionConstants.CommandToggleShuffle
+import coil3.imageLoader
+import coil3.request.ImageRequest
+import coil3.request.allowHardware
 import com.ruben.spotitube.MainActivity
 import com.ruben.spotitube.R
 import com.ruben.spotitube.constants.AudioCrossfadeDurationKey
@@ -60,6 +57,8 @@ import com.ruben.spotitube.constants.HideVideoKey
 import com.ruben.spotitube.constants.HistoryDuration
 import com.ruben.spotitube.constants.MaxSongCacheSizeKey
 import com.ruben.spotitube.constants.PauseListenHistoryKey
+import com.ruben.spotitube.db.entities.HistorySongEntity
+import com.ruben.spotitube.models.toHistorySongEntity
 import com.ruben.spotitube.constants.PauseOnDeviceMuteKey
 import com.ruben.spotitube.constants.PermanentShuffleKey
 import com.ruben.spotitube.constants.PersistentQueueKey
@@ -103,6 +102,7 @@ import com.ruben.spotitube.playback.queues.YouTubeQueue
 import com.ruben.spotitube.playback.queues.filterVideo
 import com.ruben.spotitube.sync.LibraryStateHolder
 import com.ruben.spotitube.sync.SyncManager
+import com.ruben.spotitube.utils.CoilBitmapLoader
 import com.ruben.spotitube.utils.NetworkConnectivityObserver
 import com.ruben.spotitube.utils.SyncUtils
 import com.ruben.spotitube.utils.dataStore
@@ -110,7 +110,8 @@ import com.ruben.spotitube.utils.enumPreference
 import com.ruben.spotitube.utils.get
 import com.ruben.spotitube.utils.reportException
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.CoroutineExceptionHandler
+import kotlinx.coroutines.guava.await
+ import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -193,7 +194,6 @@ class MusicService :
     lateinit var connectivityObserver: NetworkConnectivityObserver
     val waitingForNetworkConnection = MutableStateFlow(false)
     private val isNetworkConnected = MutableStateFlow(false)
-    private var isCurrentSongSaved: Boolean = false
 
     private val streamDataSourceProvider by lazy {
         StreamDataSourceProvider(
@@ -254,6 +254,7 @@ class MusicService :
     private val crossfadeDurationMs = MutableStateFlow(0)
     private val audioNormalizationEnabled = MutableStateFlow(true)
     private var crossfadeAudio: CrossfadeAudio? = null
+    private val artLoader by lazy { CoilBitmapLoader(this, scope) }
     private var lyricsPreloadManager: LyricsPreloadManager? = null
 
 
@@ -309,8 +310,6 @@ class MusicService :
     private var consecutivePlaybackErr = 0
 
     val maxSafeGainFactor = 1.414f // +3 dB
-    @Volatile
-    private var hasCalledStartForeground = false
 
     private val musicTogetherCoordinator by lazy {
         MusicTogetherCoordinator(
@@ -335,55 +334,10 @@ class MusicService :
     val togetherAvatars: StateFlow<Map<String, String>>
         get() = musicTogetherCoordinator.togetherAvatars
 
+    val isTogetherAdjustingSpeed: Boolean
+        get() = musicTogetherCoordinator.isTogetherAdjustingSpeed
 
-    private fun ensureStartedAsForeground() {
 
-        val notification =
-            try {
-                val contentIntent =
-                    PendingIntent.getActivity(
-                        this,
-                        0,
-                        Intent(this, MainActivity::class.java),
-                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-                    )
-
-                val builder = NotificationCompat.Builder(this, CHANNEL_ID)
-                    .setSmallIcon(R.drawable.armory_logo)
-                    .setContentTitle(getString(R.string.music_player))
-                    .setContentText(getString(R.string.app_name))
-                    .setContentIntent(contentIntent)
-                    .setCategory(Notification.CATEGORY_SERVICE)
-                    .setPriority(NotificationCompat.PRIORITY_LOW)
-                    .setOngoing(true)
-                    .setOnlyAlertOnce(true)
-
-                mediaSession?.let { builder.setStyle(MediaStyleNotificationHelper.MediaStyle(it)) }
-
-                builder.build()
-            } catch (e: Exception) {
-                reportException(e)
-                NotificationCompat.Builder(this, CHANNEL_ID)
-                    .setSmallIcon(R.drawable.armory_logo)
-                    .setContentTitle("ARMORY")
-                    .build()
-            }
-
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                startForeground(
-                    NOTIFICATION_ID,
-                    notification,
-                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK,
-                )
-            } else {
-                startForeground(NOTIFICATION_ID, notification)
-            }
-            hasCalledStartForeground = true
-        } catch (e: Exception) {
-            reportException(e)
-        }
-    }
 
     private fun promoteToStartedService() {
         runCatching { startService(Intent(this, MusicService::class.java)) }
@@ -400,7 +354,6 @@ class MusicService :
         runCatching {
             stopForeground(STOP_FOREGROUND_REMOVE)
         }
-        hasCalledStartForeground = false
         stopSelf()
     }
 
@@ -489,17 +442,10 @@ class MusicService :
 
         audioFocusController.setupAudioFocusRequest()
 
-        mediaLibrarySessionCallback.apply {
-            toggleSongSaved = { toggleSongSaved() }
-            toggleStartRadio = { toggleStartRadio() }
-            toggleLibrary = { toggleSongSaved() }
-            onCustomCommandHandled = {
-                updateNotification()
-            }
-        }
         mediaSession =
             MediaLibrarySession
                 .Builder(this, player, mediaLibrarySessionCallback)
+                .setBitmapLoader(artLoader)
                 .setSessionActivity(
                     PendingIntent.getActivity(
                         this,
@@ -508,6 +454,8 @@ class MusicService :
                         PendingIntent.FLAG_IMMUTABLE,
                     ),
                 ).build()
+        mediaSession?.let { addSession(it) }
+
         setMediaNotificationProvider(
             DefaultMediaNotificationProvider(
                 this,
@@ -515,24 +463,44 @@ class MusicService :
                 CHANNEL_ID,
                 R.string.music_player
             ).apply {
-                setSmallIcon(R.drawable.armory_logo)
+                setSmallIcon(R.drawable.small_icon)
             }
         )
-        
-        updateNotification()
+
         player.repeatMode = REPEAT_MODE_OFF
 
         scope.launch {
-            currentMediaMetadata
-                .flatMapLatest { metadata ->
-                    if (metadata == null) kotlinx.coroutines.flow.flowOf(false)
-                    else libraryStateHolder.isSavedSong(metadata.id)
+            currentMediaMetadata.collect { metadata ->
+                if (metadata == null) return@collect
+                if (crossfadeAudio?.isCrossfading() == true) return@collect
+
+                val currentItem = player.currentMediaItem ?: return@collect
+                val currentMediaId = currentItem.mediaId.trim()
+                val tagId = (currentItem.localConfiguration?.tag as? MediaMetadata)?.id?.trim()
+
+                if ((currentMediaId.isNotBlank() && currentMediaId == metadata.id.trim()) ||
+                    (tagId != null && tagId.isNotBlank() && tagId == metadata.id.trim())
+                ) {
+                    val playerMeta = player.mediaMetadata
+                    val newMediaItem = metadata.toMediaItem()
+                    val newMeta = newMediaItem.mediaMetadata
+
+                    val titleChanged = playerMeta.title?.toString() != newMeta.title?.toString()
+                    val artistChanged = playerMeta.artist?.toString() != newMeta.artist?.toString()
+                    val artworkChanged = playerMeta.artworkUri != newMeta.artworkUri
+
+                    if (titleChanged || artistChanged || artworkChanged) {
+                        val index = player.currentMediaItemIndex
+                        if (index in 0 until player.mediaItemCount) {
+                            val updatedItem = currentItem.buildUpon()
+                                .setTag(metadata)
+                                .setMediaMetadata(newMeta)
+                                .build()
+                            player.replaceMediaItem(index, updatedItem)
+                        }
+                    }
                 }
-                .distinctUntilChanged()
-                .collectLatest(scope) { isSaved ->
-                    isCurrentSongSaved = isSaved
-                    updateNotification()
-                }
+            }
         }
 
         scope.launch(Dispatchers.IO) {
@@ -781,7 +749,6 @@ class MusicService :
                         }
                         
                         currentMediaMetadata.value = player.currentMetadata
-                        refreshPlaybackNotification()
                     }
                 }
             }
@@ -848,7 +815,6 @@ class MusicService :
             player.prepare()
             player.playWhenReady = false
             currentMediaMetadata.value = player.currentMetadata
-            refreshPlaybackNotification()
 
             if (items.size > initialChunk.size) {
                 scope.launch(SilentHandler) {
@@ -904,72 +870,7 @@ class MusicService :
         player.pause()
     }
 
-    private fun updateNotification() {
-        try {
-            val mediaMetadata = currentMediaMetadata.value
-            val isSaved = isCurrentSongSaved
-            val customLayout = listOf(
-                CommandButton
-                    .Builder()
-                    .setDisplayName(
-                        getString(
-                            if (isSaved) {
-                                R.string.action_remove_saved
-                            } else {
-                                R.string.action_saved
-                            },
-                        ),
-                    )
-                    .setIconResId(if (isSaved) R.drawable.favorite else R.drawable.favorite_border)
-                    .setSessionCommand(CommandToggleSaved)
-                    .setEnabled(mediaMetadata != null)
-                    .build(),
-                CommandButton
-                    .Builder()
-                    .setDisplayName(
-                        getString(
-                            when (player.repeatMode) {
-                                REPEAT_MODE_OFF -> R.string.repeat_mode_off
-                                Player.REPEAT_MODE_ONE -> R.string.repeat_mode_one
-                                Player.REPEAT_MODE_ALL -> R.string.repeat_mode_all
-                                else -> R.string.repeat_mode_off
-                            },
-                        ),
-                    ).setIconResId(
-                        when (player.repeatMode) {
-                            REPEAT_MODE_OFF -> R.drawable.repeat
-                            Player.REPEAT_MODE_ONE -> R.drawable.repeat_one_on
-                            Player.REPEAT_MODE_ALL -> R.drawable.repeat_on
-                            else -> R.drawable.repeat
-                        },
-                    ).setSessionCommand(CommandToggleRepeatMode)
-                    .build(),
-                CommandButton
-                    .Builder()
-                    .setDisplayName(getString(if (player.shuffleModeEnabled) R.string.action_shuffle_off else R.string.action_shuffle_on))
-                    .setIconResId(if (player.shuffleModeEnabled) R.drawable.shuffle_on else R.drawable.shuffle)
-                    .setSessionCommand(CommandToggleShuffle)
-                    .build(),
-                CommandButton.Builder()
-                    .setDisplayName(getString(R.string.start_radio))
-                    .setIconResId(R.drawable.radio)
-                    .setSessionCommand(CommandToggleStartRadio)
-                    .setEnabled(mediaMetadata != null)
-                    .build(),
-            )
-            mediaSession?.setCustomLayout(customLayout)
-        } catch (e: Exception) {
-            reportException(e)
-        }
-    }
 
-    fun refreshPlaybackNotification() {
-        updateNotification()
-        mediaSession?.let { session ->
-            runCatching { super.onUpdateNotification(session, hasCalledStartForeground) }
-                .onFailure { reportException(it) }
-        }
-    }
 
 
 
@@ -1041,7 +942,6 @@ class MusicService :
         if (playWhenReady) {
             cancelIdleStop()
             promoteToStartedService()
-            ensureStartedAsForeground()
         }
         ensureScopesActive()
         suppressAutoPlayback = false
@@ -1057,7 +957,6 @@ class MusicService :
             player.setMediaItem(preload.toMediaItem())
             player.prepare()
             player.playWhenReady = playWhenReady
-            refreshPlaybackNotification()
         }
         scope.launch(SilentHandler) {
             val initialStatus =
@@ -1104,7 +1003,6 @@ class MusicService :
                 if (player.shuffleModeEnabled) {
                     applyCurrentFirstShuffleOrder()
                 }
-                refreshPlaybackNotification()
                 
                 // Defer loading the rest of the queue
                 if (items.size > initialChunk.size) {
@@ -1151,6 +1049,45 @@ class MusicService :
         player.shuffleOrder = DefaultShuffleOrder(shuffledIndices, System.currentTimeMillis())
     }
 
+    private fun embedUpcomingArtwork() {
+        val timeline = player.currentTimeline
+        var idx = player.currentMediaItemIndex
+        repeat(2) {
+            idx = timeline.getNextWindowIndex(idx, REPEAT_MODE_OFF, player.shuffleModeEnabled)
+            if (idx == C.INDEX_UNSET) return
+            embedArtwork(player.getMediaItemAt(idx))
+        }
+    }
+
+    private fun embedArtwork(item: MediaItem) {
+        val uri = item.mediaMetadata.artworkUri ?: return
+        if (item.mediaMetadata.artworkData != null) return
+        val id = item.mediaId
+        scope.launch(SilentHandler) {
+            val bytes = withContext(Dispatchers.IO) {
+                val bmp = artLoader.loadBitmap(uri).await()
+                java.io.ByteArrayOutputStream().also {
+                    bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, it)
+                }.toByteArray()
+            }
+            val i = (0 until player.mediaItemCount).firstOrNull { player.getMediaItemAt(it).mediaId == id }
+                ?: return@launch
+            if (i == player.currentMediaItemIndex) return@launch
+            val cur = player.getMediaItemAt(i)
+            if (cur.mediaMetadata.artworkData != null) return@launch
+            player.replaceMediaItem(
+                i,
+                cur.buildUpon().setMediaMetadata(
+                    cur.mediaMetadata.buildUpon()
+                        .setArtworkData(bytes, androidx.media3.common.MediaMetadata.PICTURE_TYPE_FRONT_COVER)
+                        .build()
+                ).build()
+            )
+        }
+    }
+
+
+
     fun startRadioSeamlessly() {
         val joined = musicTogetherCoordinator.togetherSessionState.value as? com.ruben.spotitube.together.TogetherSessionState.Joined
         if (!musicTogetherCoordinator.isTogetherApplyingRemote && joined?.role is com.ruben.spotitube.together.TogetherRole.Guest) {
@@ -1195,6 +1132,13 @@ class MusicService :
 
             currentQueue = radioQueue
         }
+    }
+
+    private fun prefetchArtwork(index: Int) {
+        val uri = player.getMediaItemAt(index).mediaMetadata.artworkUri ?: return
+        imageLoader.enqueue(
+            ImageRequest.Builder(this).data(uri.toString()).size(512, 512).allowHardware(false).build()
+        )
     }
 
     fun getAutomixAlbum(albumId: String) {
@@ -1382,7 +1326,7 @@ class MusicService :
     }
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-    super.onMediaItemTransition(mediaItem, reason)
+        super.onMediaItemTransition(mediaItem, reason)
 
     streamErrorHandler.clearStreamRefreshGuards(
         mediaItem?.mediaId
@@ -1520,6 +1464,9 @@ class MusicService :
         }
     }
     recordContinueListening()
+    val next = player.nextMediaItemIndex
+    if (next != C.INDEX_UNSET) prefetchArtwork(next)
+    embedUpcomingArtwork()
 }
 
     override fun onPlaybackStateChanged(@Player.State playbackState: Int) {
@@ -1615,7 +1562,6 @@ class MusicService :
         if (player.playWhenReady && keepAudioEffectSessionOpen) {
             cancelIdleStop()
             promoteToStartedService()
-            ensureStartedAsForeground()
         } else {
             scheduleStopIfIdle()
         }
@@ -1629,17 +1575,22 @@ class MusicService :
         }
 
         // Also handle immediate update for play state and media item transition events explicitly
-        if (events.containsAny(Player.EVENT_IS_PLAYING_CHANGED, Player.EVENT_MEDIA_ITEM_TRANSITION, Player.EVENT_PLAYBACK_STATE_CHANGED)) {
+        if (events.containsAny(
+                Player.EVENT_IS_PLAYING_CHANGED,
+                Player.EVENT_MEDIA_ITEM_TRANSITION,
+                Player.EVENT_PLAYBACK_STATE_CHANGED,
+                Player.EVENT_MEDIA_METADATA_CHANGED,
+                Player.EVENT_PLAY_WHEN_READY_CHANGED,
+            )
+        ) {
             if (events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION)) {
                 currentMediaMetadata.value = player.currentMetadata
             }
-            refreshPlaybackNotification()
         }
   }
 
 
     override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
-        refreshPlaybackNotification()
         val joined = musicTogetherCoordinator.togetherSessionState.value as? com.ruben.spotitube.together.TogetherSessionState.Joined
         if (joined?.role is com.ruben.spotitube.together.TogetherRole.Guest) {
             if (!musicTogetherCoordinator.isTogetherApplyingRemote) {
@@ -1669,7 +1620,6 @@ class MusicService :
     }
 
     override fun onRepeatModeChanged(repeatMode: Int) {
-        refreshPlaybackNotification()
         val joined = musicTogetherCoordinator.togetherSessionState.value as? com.ruben.spotitube.together.TogetherSessionState.Joined
         if (joined?.role is com.ruben.spotitube.together.TogetherRole.Guest) {
             if (!musicTogetherCoordinator.isTogetherApplyingRemote) {
@@ -1779,12 +1729,23 @@ class MusicService :
         playbackStats: PlaybackStats,
     ) {
         val mediaItem = eventTime.timeline.getWindow(eventTime.windowIndex, Timeline.Window()).mediaItem
+        val metadata = mediaItem.metadata
         val minTimeMs = dataStore[HistoryDuration]?.times(1000f) ?: 25000f
         if (playbackStats.totalPlayTimeMs >= minTimeMs &&
             !dataStore.get(PauseListenHistoryKey, false)
         ) {
             ioScope.launch {
                 try {
+                    val historyEntity = metadata?.toHistorySongEntity()?.copy(playTimeMs = playbackStats.totalPlayTimeMs)
+                        ?: HistorySongEntity(
+                            playedAt = System.currentTimeMillis(),
+                            songId = mediaItem.mediaId,
+                            duration = (mediaItem.mediaMetadata.durationMs ?: -1L).toInt() / 1000,
+                            playTimeMs = playbackStats.totalPlayTimeMs,
+                        )
+                    database.query {
+                        insertHistorySong(historyEntity)
+                    }
                     database.incrementPlayCount(mediaItem.mediaId)
                 } catch (e: Exception) {
                     Timber.tag("MusicService").e(e, "Failed to record play count")
@@ -1977,10 +1938,6 @@ class MusicService :
         val result = super.onBind(intent) ?: binder
         if (player.mediaItemCount > 0 && player.currentMediaItem != null) {
             currentMediaMetadata.value = player.currentMetadata
-            scope.launch {
-                delay(50.milliseconds)
-                refreshPlaybackNotification()
-            }
         }
         return result
     }
@@ -2017,16 +1974,13 @@ class MusicService :
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        Timber.tag("MusicService").d("onStartCommand action=${intent?.action}, extras=${intent?.extras?.keySet()}")
         super.onStartCommand(intent, flags, startId)
         return START_NOT_STICKY
     }
 
     override fun onUpdateNotification(session: MediaSession, startInForegroundRequired: Boolean) {
-        Timber.tag("MusicService").d("onUpdateNotification called, startInForegroundRequired=$startInForegroundRequired, hasCalledStartForeground=$hasCalledStartForeground")
-        if (startInForegroundRequired || player.mediaItemCount > 0) {
-            ensureStartedAsForeground()
-        }
-        runCatching { super.onUpdateNotification(session, hasCalledStartForeground) }
+        runCatching { super.onUpdateNotification(session, startInForegroundRequired) }
             .onFailure { reportException(it) }
     }
 

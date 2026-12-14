@@ -7,6 +7,7 @@
 
 
 package com.ruben.spotitube.ui.component
+import com.ruben.spotitube.AppTypography
 
 import com.ruben.spotitube.LyricsGlassStyle
 
@@ -1865,7 +1866,7 @@ fun Lyrics(
                     Text(
                         text = stringResource(R.string.resume_autoscroll),
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = AppTypography.bodyStyle,
                         fontWeight = FontWeight.Medium
                     )
                 }
@@ -1947,7 +1948,7 @@ fun Lyrics(
                                 Text(
                                     text = stringResource(R.string.share),
                                     color = Color.Black,
-                                    style = MaterialTheme.typography.bodyMedium,
+                                    style = AppTypography.bodyStyle,
                                     fontWeight = FontWeight.Medium
                                 )
                             }

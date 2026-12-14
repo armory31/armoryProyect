@@ -30,6 +30,10 @@ import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import com.ruben.spotitube.db.entities.DownloadOriginEntity
 import com.ruben.spotitube.db.entities.DownloadedSongEntity
 import com.ruben.spotitube.db.entities.FormatEntity
+import com.ruben.spotitube.db.entities.HistoryAlbumEntity
+import com.ruben.spotitube.db.entities.HistoryArtistEntity
+import com.ruben.spotitube.db.entities.HistoryPlaylistEntity
+import com.ruben.spotitube.db.entities.HistorySongEntity
 import com.ruben.spotitube.db.entities.LyricsEntity
 import com.ruben.spotitube.db.entities.PlayCountEntity
 import com.ruben.spotitube.db.entities.PlaylistEntity
@@ -192,6 +196,10 @@ class MusicDatabase(
         SavedPlaylistEntity::class,
         DownloadedSongEntity::class,
         DownloadOriginEntity::class,
+        HistorySongEntity::class,
+        HistoryArtistEntity::class,
+        HistoryAlbumEntity::class,
+        HistoryPlaylistEntity::class,
     ],
     views = [],
     version = CURRENT_VERSION,
@@ -471,10 +479,6 @@ private object SchemaTools {
         db.execSQL("PRAGMA foreign_keys=OFF")
         dropNonTableObjects(db)
         db.execSQL("DROP TABLE IF EXISTS related_song_map")
-        db.execSQL("DROP TABLE IF EXISTS historialsong")
-        db.execSQL("DROP TABLE IF EXISTS historialartist")
-        db.execSQL("DROP TABLE IF EXISTS historialalbum")
-        db.execSQL("DROP TABLE IF EXISTS historialplaylist")
 
         expectedTables.forEach { table ->
             ensureTableSchema(db = db, expectedDb = expectedDb, table = table, expectedIndices = expectedIndices)

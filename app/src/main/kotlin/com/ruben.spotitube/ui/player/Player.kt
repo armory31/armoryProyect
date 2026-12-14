@@ -9,6 +9,7 @@
 
 
 package com.ruben.spotitube.ui.player
+import com.ruben.spotitube.AppTypography
 
 
 import android.annotation.SuppressLint
@@ -425,7 +426,7 @@ fun BottomSheetPlayer(
                             sleepTimerValue.roundToInt(),
                             sleepTimerValue.roundToInt()
                         ),
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = AppTypography.bodyStyle,
                     )
 
                     Slider(
@@ -1345,7 +1346,7 @@ private fun LittlePlayerContent(
                     ) { title ->
                         Text(
                             text = title,
-                            style = MaterialTheme.typography.titleMedium,
+                            style = AppTypography.titleStyle,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.basicMarquee(),
@@ -1362,7 +1363,7 @@ private fun LittlePlayerContent(
                         ) { album ->
                             Text(
                                 text = album,
-                                style = MaterialTheme.typography.bodyMedium,
+                                style = AppTypography.bodyStyle,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.basicMarquee(),
@@ -1378,7 +1379,7 @@ private fun LittlePlayerContent(
                         ) { artistLine ->
                             Text(
                                 text = "by - $artistLine",
-                                style = MaterialTheme.typography.bodyMedium,
+                                style = AppTypography.bodyStyle,
                                 color = ArtistNameColor,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -1392,7 +1393,7 @@ private fun LittlePlayerContent(
 
                 Text(
                     text = timeText,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = AppTypography.captionStyle,
                     textAlign = TextAlign.End,
                     maxLines = 1,
                     modifier = Modifier.widthIn(min = (140f * scale).dp),

@@ -5,6 +5,7 @@
  */
 
 package com.ruben.spotitube.ui.component
+import com.ruben.spotitube.AppTypography
 
 import com.ruben.spotitube.LyricsGlassStyle
 
@@ -117,7 +118,7 @@ fun LyricsShareCarouselSheet(
             // ── Título del sheet ──────────────────────────────────────────
             Text(
                 text       = "Compartir letra",
-                style      = MaterialTheme.typography.titleMedium,
+                style      = AppTypography.titleStyle,
                 fontWeight = FontWeight.Bold,
                 modifier   = Modifier.padding(horizontal = 24.dp, vertical = 4.dp),
             )
@@ -358,7 +359,7 @@ private fun LayoutStyleThumbnail(
         Spacer(Modifier.height(5.dp))
         Text(
             text       = style.displayName,
-            style      = MaterialTheme.typography.labelSmall,
+            style      = AppTypography.captionStyle,
             color      = if (isSelected) MaterialTheme.colorScheme.primary
                          else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.65f),
             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
@@ -407,7 +408,7 @@ private fun GlassStyleChip(
         )
         Text(
             text       = preset.name,
-            style      = MaterialTheme.typography.labelMedium,
+            style      = AppTypography.labelStyle,
             color      = if (isSelected) MaterialTheme.colorScheme.primary
                          else MaterialTheme.colorScheme.onSurface,
             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
@@ -445,7 +446,7 @@ private fun CustomizationPanel(
         ) {
             Text(
                 text       = "Personalización",
-                style      = MaterialTheme.typography.titleSmall,
+                style      = AppTypography.labelStyle,
                 fontWeight = FontWeight.SemiBold,
             )
             Icon(
@@ -479,12 +480,12 @@ private fun CustomizationPanel(
                     ) {
                         Text(
                             "Tamaño de texto",
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = AppTypography.bodyStyle,
                             fontWeight = FontWeight.Medium,
                         )
                         Text(
                             text  = "${(config.textSizeMultiplier * 100).toInt()}%",
-                            style = MaterialTheme.typography.labelMedium,
+                            style = AppTypography.labelStyle,
                             color = MaterialTheme.colorScheme.primary,
                         )
                     }
@@ -501,7 +502,7 @@ private fun CustomizationPanel(
                 Column {
                     Text(
                         text       = "Alineación",
-                        style      = MaterialTheme.typography.bodyMedium,
+                        style      = AppTypography.bodyStyle,
                         fontWeight = FontWeight.Medium,
                         modifier   = Modifier.padding(bottom = 8.dp),
                     )
@@ -535,7 +536,7 @@ private fun CustomizationPanel(
                 // ── Visibilidad de elementos ──────────────────────────────
                 Text(
                     text       = "Visibilidad",
-                    style      = MaterialTheme.typography.bodyMedium,
+                    style      = AppTypography.bodyStyle,
                     fontWeight = FontWeight.Medium,
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -556,12 +557,12 @@ private fun CustomizationPanel(
                     ) {
                         Text(
                             "Espaciado",
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = AppTypography.bodyStyle,
                             fontWeight = FontWeight.Medium,
                         )
                         Text(
                             text  = "${config.cardPadding.value.toInt()} dp",
-                            style = MaterialTheme.typography.labelMedium,
+                            style = AppTypography.labelStyle,
                             color = MaterialTheme.colorScheme.primary,
                         )
                     }
@@ -636,7 +637,7 @@ private fun ToggleRow(
     ) {
         Text(
             text  = label,
-            style = MaterialTheme.typography.bodyMedium,
+            style = AppTypography.bodyStyle,
             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.82f),
         )
         Switch(
@@ -650,7 +651,7 @@ private fun ToggleRow(
 private fun SheetSectionLabel(text: String) {
     Text(
         text     = text,
-        style    = MaterialTheme.typography.labelLarge,
+        style    = AppTypography.labelStyle,
         color    = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.55f),
         fontWeight = FontWeight.SemiBold,
         modifier = Modifier

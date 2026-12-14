@@ -10,6 +10,8 @@
     <!-- Home -->
     <string name="history">History</string>
     <string name="stats">Stats</string>
+    <string name="stats_subtitle">Your listening habits</string>
+    <string name="year_in_music_subtitle">Your annual music recap</string>
     <string name="mood_and_genres">Mood &amp; Genres</string>
     <string name="account">Account</string>
     <string name="speed_dial">Speed dial</string>
@@ -25,6 +27,8 @@
     <string name="yesterday">Yesterday</string>
     <string name="this_week">This week</string>
     <string name="last_week">Last week</string>
+    <string name="local_history">Local</string>
+    <string name="remote_history">Remote</string>
     <!-- Stats -->
     <string name="most_played_songs">Most played songs</string>
     <!-- Search -->
@@ -44,6 +48,7 @@
     <string name="filter_featured_playlists">Featured playlists</string>
     <string name="no_results_found">No results found</string>
     <string name="top_results">Top Results</string>
+    <string name="my_top_50">My Top 50</string>
     <!-- Library -->
     <string name="library_artist_empty">Library artists will show up here</string>
     <string name="library_album_empty">Library albums will show up here</string>
@@ -478,4 +483,107 @@
     <string name="apply">Apply</string>
     <string name="region_others">Others</string>
     <string name="ok">OK</string>
+
+    <!-- Download confirmation and collection strings -->
+    <string name="confirm_download_title">Confirm download</string>
+    <string name="confirm_download_message">Are you sure you want to download \"%s\"? This will consume storage space and mobile data/Wi-Fi.</string>
+    <string name="download_preparing">Preparing download for \"%s\"…</string>
+    <string name="download_started">Download started for \"%s\"</string>
+    <string name="no_songs_to_download">No songs available to download</string>
+    <string name="download_failed_for">Failed to load songs for \"%s\"</string>
+    <string name="select_playlist_to_download">Select a playlist to download</string>
+    <string name="select_album_to_download">Select an album to download</string>
+    <string name="search_playlist">Search playlist</string>
+    <string name="download_online">Online download</string>
+    <string name="download_local">Local download</string>
+    <string name="empty_saved_playlists">No saved playlists available</string>
+    <string name="empty_saved_albums">No saved albums available</string>
+
+    <!-- Add songs strings -->
+    <string name="add_songs_title">Add songs</string>
+    <string name="add_local">Add local</string>
+    <string name="add_online">Add online</string>
+    <string name="search_library_placeholder">Search library…</string>
+    <string name="search_yt_placeholder">Search YouTube Music…</string>
+    <string name="add">Add</string>
+    <string name="add_songs_button_format">Add (%s)</string>
+    <plurals name="n_albums_playlists">
+        <item quantity="one">%d album/playlist</item>
+        <item quantity="other">%d albums/playlists</item>
+    </plurals>
+    <plurals name="n_songs_inserted">
+        <item quantity="one">Added %d song.</item>
+        <item quantity="other">Added %d songs.</item>
+    </plurals>
+    <plurals name="n_songs_omitted">
+        <item quantity="one">(%d omitted as duplicate)</item>
+        <item quantity="other">(%d omitted as duplicates)</item>
+    </plurals>
+    <plurals name="n_songs_yt_failed">
+        <item quantity="one">(%d failed on YouTube)</item>
+        <item quantity="other">(%d failed on YouTube)</item>
+    </plurals>
+    <string name="add_songs_summary_failed_collections">Failed to load: %s</string>
+    <string name="add_songs_error_occurred">Could not add songs. Please try again.</string>
+    <string name="network_error_search">Network error while searching</string>
+    <string name="add_songs_action">Add songs</string>
+
+    <string name="progress_loading_container">Loading %1$d/%2$d: %3$s…</string>
+    <string name="progress_checking_duplicates">Verifying duplicates…</string>
+    <string name="progress_inserting_songs">Inserting %d songs…</string>
+    <string name="progress_syncing_youtube">Syncing with YouTube…</string>
+    <string name="progress_uploading_youtube">Uploading to YouTube %1$d/%2$d…</string>
+    <string name="empty_collection">No songs in this collection</string>
+    <string name="review_selection">Review selection</string>
+    <string name="confirm_action">Confirm</string>
+    <string name="continue_action">Continue</string>
+
+    <!-- Storage & History Settings Warnings -->
+    <string name="enabled">Enabled</string>
+    <string name="disabled">Disabled</string>
+    <string name="playback_history_settings_title">Playback History</string>
+    <string name="pause_listen_history">Save playback history</string>
+    <string name="pause_listen_history_description">Save listening history of songs, albums, and artists to the database.</string>
+    <string name="song_cache_disabled_warning">Warning: With song cache disabled (0 MB), listened songs cannot be played offline, data usage will increase, and the \"Cached\" playlist will disappear from the library.</string>
+    <string name="history_disabled_warning">Warning: With history paused, listening records for songs, albums, and artists will not be saved, play counters will not update, and \"My Top 50\", \"Year in Music\", and stats will disappear.</string>
+
+    <!-- Dialog & Download strings -->
+    <string name="remove">Remove</string>
+    <string name="downloading_progress">Downloading %1$d/%2$d</string>
+    <string name="download_completed">Download completed</string>
+    <string name="download_failed_count">%1$d failed</string>
+    <string name="importing_csv_playlist">Importing CSV Playlist</string>
+    <string name="import_csv_playlist">Import CSV Playlist</string>
+    <string name="no_songs_found_in_csv">No songs found in CSV</string>
+    <string name="playlist_imported_successfully">Playlist imported successfully</string>
+    <string name="playlists_imported_successfully">%1$d playlists imported successfully</string>
+    <string name="import_error">Error importing: %1$s</string>
+    <string name="processing_csv_progress">Processing %1$d of %2$d songs (%3$d%%)</string>
+    <string name="starting_import">Starting import…</string>
+    <string name="csv_selected_change">CSV Selected (Change)</string>
+    <string name="load_from_csv">Load from CSV (.csv)</string>
+    <string name="default_csv_playlist_name">CSV Playlist</string>
+
+    <!-- Web Import & Region Groups strings -->
+    <string name="back">Back</string>
+    <string name="open_in_external_browser">Open in external browser</string>
+    <string name="google_login_notice">If Google sign-in is blocked in this internal browser, use \'Open in external browser\' and then \'Load from CSV\'.</string>
+    <string name="csv_capture_error">Error capturing CSV: %1$s</string>
+    <string name="invalid_http_response">Invalid HTTP response: %1$d</string>
+    <string name="region_group_countries_count">Countries (%1$s)</string>
+    <string name="untitled_group">Untitled</string>
+    <string name="group_name">Group name</string>
+    <string name="delete_group">Delete group</string>
+    <string name="no_countries_selected">No countries selected</string>
+    <string name="add_group">Add group</string>
+    <string name="default_group_name_format">Group %1$d</string>
+    <string name="web_import_download_process_error">Error processing download: %1$s</string>
+    <string name="web_import_invalid_csv_error">The downloaded file is not a valid CSV</string>
+    <string name="web_import_file_too_large_error">File exceeds the 10 MB limit</string>
+    <string name="web_import_web_capture_error">Error capturing web download</string>
+    <string name="web_import_script_eval_error">Error evaluating download script: %1$s</string>
+    <string name="web_import_csv_decode_error">Error decoding CSV: %1$s</string>
+    <string name="web_import_blob_not_found_error">Blob not found</string>
+    <string name="web_import_blob_read_error">Error reading Blob: %1$s</string>
+    <string name="empty_data">Empty data</string>
 </resources>

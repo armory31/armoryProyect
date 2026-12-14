@@ -155,6 +155,7 @@ class PlayerConnection(
     }
 
     override fun onPlaybackParametersChanged(playbackParameters: PlaybackParameters) {
+        if (service.isTogetherAdjustingSpeed) return
         this.playbackParameters.value = playbackParameters
     }
 

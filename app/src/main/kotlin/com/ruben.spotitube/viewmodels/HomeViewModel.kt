@@ -51,6 +51,9 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -60,8 +63,11 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -304,6 +310,10 @@ class HomeViewModel @Inject constructor(
         _isLoading.value = true
         
         try {
+            viewModelScope.launch(Dispatchers.IO) {
+                loadSimilarRecommendations()
+            }
+
             supervisorScope {
                 val hideVideo = context.dataStore.get(HideVideoKey, false)
 
@@ -337,10 +347,6 @@ class HomeViewModel @Inject constructor(
                     HomeTiming.log("load: YouTube.home end")
                 }
             }
-
-            viewModelScope.launch(Dispatchers.IO) {
-                loadSimilarRecommendations()
-            }
                     
             _isInitialLoadComplete.value = true
             HomeTiming.log("_isInitialLoadComplete = true")
@@ -357,12 +363,15 @@ class HomeViewModel @Inject constructor(
         hideVideo: Boolean
     ): SimilarRecommendation? {
         val items = mutableListOf<AlbumItem>()
+        val startMs = System.currentTimeMillis()
         runCatching {
             YouTube.artist(artist.id).onSuccess { page ->
                 items += page.sections.flatMap { it.items }
                     .filterIsInstance<AlbumItem>()
             }
         }
+        val elapsedMs = System.currentTimeMillis() - startMs
+        HomeTiming.log("artist ${artist.id} ms=$elapsedMs")
         val albums = items
             .distinctBy { it.id }
             .filterVideo(hideVideo)
@@ -370,48 +379,176 @@ class HomeViewModel @Inject constructor(
         val cal = java.util.Calendar.getInstance()
         val curYear = cal.get(java.util.Calendar.YEAR)
         val cutoff = curYear * 12 + cal.get(java.util.Calendar.MONTH) - 5
-        val filtered = albums.filter { album ->
-            val y = album.year ?: return@filter false
-            when {
-                y == curYear -> true
-                y == curYear - 1 && cutoff < curYear * 12 -> {
-                    val idx = AlbumDateCache.monthIndex(AlbumDateCache.resolve(album.id, y))
-                    idx != null && idx >= cutoff
-                }
-                else -> false
-            }
+        val filteredWithMonth = albums.mapNotNull { album ->
+            val y = album.year ?: return@mapNotNull null
+            if (y < curYear - 1) return@mapNotNull null
+            val dateText = AlbumDateCache.resolve(album.id, y) ?: return@mapNotNull null
+            val mIdx = AlbumDateCache.monthIndex(dateText) ?: return@mapNotNull null
+            if (mIdx < cutoff) return@mapNotNull null
+            album.copy(monthIndex = mIdx)
         }
 
-        if (filtered.isEmpty()) return null
+        if (filteredWithMonth.isEmpty()) return null
         return SimilarRecommendation(
             title = artist,
-            items = filtered
+            items = filteredWithMonth
         )
     }
 
     private suspend fun loadSimilarRecommendations() {
+        val startMs = System.currentTimeMillis()
         try {
             HomeTiming.log("loadSimilarRecommendations start")
             val hideVideo = context.dataStore.get(HideVideoKey, false)
-            val savedArtists = database.allSavedArtists().first()
-                .filter { it.isYouTubeArtist }
-                .shuffled()
-                .take(3)
-            val artistRecommendations = savedArtists.mapNotNull { savedArtist ->
-                buildArtistRecommendation(savedArtist.toArtist(), hideVideo)
+            val cacheFile = com.ruben.spotitube.utils.SimilarRecommendationsStore.load(context)
+
+            val pool = if (cacheFile != null) {
+                com.ruben.spotitube.utils.SimilarRecommendationsStore.dtoToRecommendations(cacheFile)
+            } else {
+                emptyList()
             }
 
-            _similarRecommendations.value = artistRecommendations
-            HomeTiming.log("loadSimilarRecommendations end")
+            if (pool.isNotEmpty()) {
+                val selected = pool.shuffled().take(3)
+                _similarRecommendations.value = selected
+
+                val totalMs = System.currentTimeMillis() - startMs
+                HomeTiming.log("loadSimilarRecommendations end (cache pool hit): size=${selected.size}, ms=$totalMs")
+
+                refreshOnScreenArtists(selected, pool, hideVideo)
+            } else {
+                val allSavedArtists = database.allSavedArtists().first()
+                    .filter { it.isYouTubeArtist }
+                    .shuffled()
+
+                val initial3Artists = allSavedArtists.take(3)
+                val initial3Recs = kotlinx.coroutines.coroutineScope {
+                    initial3Artists.map { savedArtist ->
+                        async {
+                            buildArtistRecommendation(savedArtist.toArtist(), hideVideo)
+                        }
+                    }.awaitAll().filterNotNull()
+                }
+
+                _similarRecommendations.value = initial3Recs
+
+                val totalMs = System.currentTimeMillis() - startMs
+                HomeTiming.log("loadSimilarRecommendations end (initial fetch): size=${initial3Recs.size}, ms=$totalMs")
+
+                viewModelScope.launch(Dispatchers.IO) {
+                    buildAndSavePool(initial3Recs, allSavedArtists.drop(3), hideVideo)
+                }
+
+                refreshOnScreenArtists(initial3Recs, initial3Recs, hideVideo)
+            }
+
+            // TEMPORAL-TEST
+            viewModelScope.launch(Dispatchers.IO) {
+                kotlinx.coroutines.delay(1000)
+                val currentRecs = _similarRecommendations.value.orEmpty()
+                if (currentRecs.isNotEmpty()) {
+                    val firstRec = currentRecs.first()
+                    val cal = java.util.Calendar.getInstance()
+                    val curMonthIdx = cal.get(java.util.Calendar.YEAR) * 12 + cal.get(java.util.Calendar.MONTH)
+                    val dummyId = "test_dummy_new_release_${System.currentTimeMillis()}"
+                    val dummyItem = com.ruben.spotitube.innertube.models.AlbumItem(
+                        browseId = dummyId,
+                        playlistId = "VL$dummyId",
+                        id = dummyId,
+                        title = "🔥 Nuevo Lanzamiento (Test)",
+                        artists = listOf(com.ruben.spotitube.innertube.models.Artist(firstRec.title.title, firstRec.title.id)),
+                        year = cal.get(java.util.Calendar.YEAR),
+                        thumbnail = firstRec.title.thumbnailUrl ?: "",
+                        explicit = false,
+                        monthIndex = curMonthIdx,
+                    )
+                    val updatedItems = (listOf(dummyItem) + firstRec.items).distinctBy { it.id }.take(4)
+                    val updatedRec = firstRec.copy(items = updatedItems)
+                    val updatedList = listOf(updatedRec) + currentRecs.drop(1)
+
+                    _similarRecommendations.value = updatedList
+                }
+            }
+
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             reportException(e)
-            _similarRecommendations.value = emptyList()
+            if (_similarRecommendations.value == null) {
+                _similarRecommendations.value = emptyList()
+            }
         } finally {
             if (_similarRecommendations.value == null) {
                 _similarRecommendations.value = emptyList()
             }
+        }
+    }
+
+    private suspend fun buildAndSavePool(
+        initialRecs: List<SimilarRecommendation>,
+        remainingSavedArtists: List<com.ruben.spotitube.db.entities.SavedArtistEntity>,
+        hideVideo: Boolean
+    ) {
+        val poolRecs = initialRecs.toMutableList()
+        if (poolRecs.size < 10 && remainingSavedArtists.isNotEmpty()) {
+            val semaphore = kotlinx.coroutines.sync.Semaphore(3)
+            kotlinx.coroutines.coroutineScope {
+                remainingSavedArtists.map { artist ->
+                    async {
+                        semaphore.withPermit {
+                            if (poolRecs.size >= 10) null
+                            else buildArtistRecommendation(artist.toArtist(), hideVideo)
+                        }
+                    }
+                }.awaitAll().filterNotNull().forEach { rec ->
+                    if (poolRecs.size < 10 && poolRecs.none { it.title.id == rec.title.id }) {
+                        poolRecs.add(rec)
+                    }
+                }
+            }
+        }
+        com.ruben.spotitube.utils.SimilarRecommendationsStore.save(context, poolRecs)
+    }
+
+    private suspend fun refreshOnScreenArtists(
+        onScreenRecs: List<SimilarRecommendation>,
+        currentPool: List<SimilarRecommendation>,
+        hideVideo: Boolean
+    ) {
+        if (onScreenRecs.isEmpty()) return
+        val updatedPoolMap = currentPool.associateBy { it.title.id }.toMutableMap()
+        var poolUpdated = false
+
+        kotlinx.coroutines.coroutineScope {
+            onScreenRecs.map { currentRec ->
+                async {
+                    val freshRec = runCatching {
+                        val artist = (currentRec.title as? com.ruben.spotitube.db.entities.Artist)?.artist?.toArtist()
+                        if (artist != null) buildArtistRecommendation(artist, hideVideo) else null
+                    }.getOrNull()
+
+                    if (freshRec != null && freshRec.items.isNotEmpty()) {
+                        val existingIds = currentRec.items.map { it.id }.toSet()
+                        val newItems = freshRec.items.filter { it.id !in existingIds }
+
+                        if (newItems.isNotEmpty()) {
+                            val combinedItems = (newItems + currentRec.items).distinctBy { it.id }.take(4)
+                            val updatedRec = currentRec.copy(items = combinedItems)
+
+                            _similarRecommendations.update { list ->
+                                list?.map { if (it.title.id == updatedRec.title.id) updatedRec else it }
+                            }
+
+                            updatedPoolMap[updatedRec.title.id] = updatedRec
+                            poolUpdated = true
+                        }
+                    }
+                }
+            }.awaitAll()
+        }
+
+        if (poolUpdated) {
+            com.ruben.spotitube.utils.SimilarRecommendationsStore.save(context, updatedPoolMap.values.toList())
         }
     }
 

@@ -5,6 +5,7 @@
  */
 
 package com.ruben.spotitube.ui.player
+import com.ruben.spotitube.AppTypography
 import com.ruben.spotitube.ui.LocalDatabase
 import com.ruben.spotitube.PlayerSliderColors
 import com.ruben.spotitube.ArmoryGradients
@@ -128,7 +129,7 @@ fun PlayerTitleSection(
     ) { title ->
         Text(
             text = title,
-            style = MaterialTheme.typography.titleLarge,
+            style = AppTypography.headlineStyle,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -170,7 +171,7 @@ fun PlayerTitleSection(
             mediaMetadata.artists.forEachIndexed { index, artist ->
                 Text(
                     text = artist.name,
-                    style = MaterialTheme.typography.titleMedium.copy(
+                    style = AppTypography.titleStyle.copy(
                         color = textBackgroundColor,
                         fontSize = 16.sp
                     ),
@@ -213,7 +214,7 @@ fun PlayerTitleSection(
                 if (index != mediaMetadata.artists.lastIndex) {
                     Text(
                         text = ", ",
-                        style = MaterialTheme.typography.titleMedium.copy(
+                        style = AppTypography.titleStyle.copy(
                             color = textBackgroundColor,
                             fontSize = 16.sp
                         ),
@@ -772,7 +773,7 @@ fun PlayerTimeLabel(
     ) {
         Text(
             text = makeTimeString(sliderPosition ?: position),
-            style = MaterialTheme.typography.labelMedium,
+            style = AppTypography.labelStyle,
             color = textBackgroundColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -797,7 +798,7 @@ fun PlayerTimeLabel(
                     makeTimeString(duration)
                 }
             } else "",
-            style = MaterialTheme.typography.labelMedium,
+            style = AppTypography.labelStyle,
             color = textBackgroundColor,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -1765,7 +1766,7 @@ fun PlayerControlsContent(
                         Spacer(Modifier.width(4.dp))
                         Text(
                             text = label,
-                            style = MaterialTheme.typography.labelSmall,
+                            style = AppTypography.captionStyle,
                             color = goldColor.copy(alpha = 0.8f),
                         )
                     }

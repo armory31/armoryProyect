@@ -60,6 +60,7 @@ data class AlbumItem(
     override val thumbnail: String,
     override val explicit: Boolean = false,
     val type: AlbumType? = null,  // Nuevo campo para clasificar el tipo de lanzamiento
+    val monthIndex: Int? = null,
 ) : YTItem {
     override val shareLink: String
         get() = "https://music.youtube.com/playlist?list=$playlistId"

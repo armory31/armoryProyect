@@ -5,6 +5,7 @@
  */
 
 package com.ruben.spotitube.ui.screens.settings
+import com.ruben.spotitube.AppTypography
 
 import android.annotation.SuppressLint
 import androidx.compose.foundation.layout.Arrangement
@@ -181,7 +182,7 @@ fun ChangelogScreen(
                     ) {
                         Text(
                             text = "Error loading changelog: ${error ?: "Unknown error"}",
-                            style = MaterialTheme.typography.bodyLarge,
+                            style = AppTypography.bodyStyle,
                             color = MaterialTheme.colorScheme.error
                         )
                         Spacer(modifier = Modifier.height(8.dp))
@@ -221,7 +222,7 @@ fun ChangelogScreen(
                         modifier = Modifier
                             .align(Alignment.Center)
                             .padding(16.dp),
-                        style = MaterialTheme.typography.bodyLarge
+                        style = AppTypography.bodyStyle
                     )
                 }
 
@@ -282,13 +283,13 @@ private fun NightlyChangelogCard(nightlyInfo: NightlyInfo) {
             ) {
                 Text(
                     text = "Nightly ${nightlyInfo.versionName}",
-                    style = MaterialTheme.typography.titleMedium,
+                    style = AppTypography.titleStyle,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
                 )
                 Text(
                     text = formattedDate,
-                    style = MaterialTheme.typography.labelMedium,
+                    style = AppTypography.labelStyle,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -299,13 +300,13 @@ private fun NightlyChangelogCard(nightlyInfo: NightlyInfo) {
             if (!nightlyInfo.changelog.isNullOrBlank()) {
                 MarkdownText(
                     markdown = nightlyInfo.changelog,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = AppTypography.bodyStyle,
                     color = MaterialTheme.colorScheme.onSurface
                 )
             } else {
                 Text(
                     text = "No changelog available for this nightly build.",
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = AppTypography.bodyStyle,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -344,13 +345,13 @@ private fun ReleaseCard(release: ReleaseInfo) {
             ) {
                 Text(
                     text = release.name.ifBlank { release.tagName },
-                    style = MaterialTheme.typography.titleMedium,
+                    style = AppTypography.titleStyle,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
                 )
                 Text(
                     text = formattedDate,
-                    style = MaterialTheme.typography.labelMedium,
+                    style = AppTypography.labelStyle,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -359,7 +360,7 @@ private fun ReleaseCard(release: ReleaseInfo) {
                 Spacer(modifier = Modifier.height(8.dp))
                 MarkdownText(
                     markdown = release.body,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = AppTypography.bodyStyle,
                     color = MaterialTheme.colorScheme.onSurface
                 )
             }

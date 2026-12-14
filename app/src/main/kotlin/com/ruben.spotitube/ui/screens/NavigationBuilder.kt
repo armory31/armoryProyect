@@ -26,6 +26,7 @@ import com.ruben.spotitube.ui.screens.playlist.AutoPlaylistScreen
 import com.ruben.spotitube.ui.screens.playlist.CachePlaylistScreen
 import com.ruben.spotitube.ui.screens.playlist.LocalPlaylistScreen
 import com.ruben.spotitube.ui.screens.playlist.OnlinePlaylistScreen
+import com.ruben.spotitube.ui.screens.playlist.TopPlaylistScreen
 import com.ruben.spotitube.ui.screens.search.OnlineSearchResult
 import com.ruben.spotitube.ui.screens.settings.IntegrationScreen
 import com.ruben.spotitube.ui.screens.settings.MusicTogetherScreen
@@ -46,24 +47,56 @@ fun NavGraphBuilder.navigationBuilder(
         ExploreScreen(navController)
     }
     composable(
-        route = "library_search/{type}",
-        arguments = listOf(navArgument("type") { type = NavType.StringType }),
+        route = "library_search/{type}?download={download}&addTo={addTo}",
+        arguments = listOf(
+            navArgument("type") { type = NavType.StringType },
+            navArgument("download") {
+                type = NavType.BoolType
+                defaultValue = false
+            },
+            navArgument("addTo") {
+                type = NavType.StringType
+                nullable = true
+                defaultValue = null
+            }
+        ),
     ) { backStackEntry ->
         ExploreScreen(
             navController,
             initialSearchType = backStackEntry.arguments?.getString("type"),
+            isDownloadMode = backStackEntry.arguments?.getBoolean("download") ?: false,
+            addToPlaylistId = backStackEntry.arguments?.getString("addTo"),
         )
+    }
+    composable(
+        route = "add_songs/{playlistId}",
+        arguments = listOf(navArgument("playlistId") { type = NavType.StringType })
+    ) {
+        com.ruben.spotitube.ui.screens.playlist.AddSongsScreen(navController = navController)
     }
     composable(
         Screens.Library.route,
     ) {
         LibraryScreen(navController)
     }
+    composable("history") {
+        HistoryScreen(navController)
+    }
+    composable("stats") {
+        StatsScreen(navController)
+    }
+    composable("year_in_music") {
+        YearInMusicScreen(navController)
+    }
     composable(Screens.MoodAndGenres.route) {
         MoodAndGenresScreen(navController)
     }
     composable("account") {
         AccountScreen(navController)
+    }
+    // TEMPORAL-TEST
+    composable("style_showcase") {
+        StyleShowcaseScreen(navController)
     }
     composable("new_release") {
         NewReleaseScreen(navController, scrollBehavior)
@@ -229,6 +262,17 @@ fun NavGraphBuilder.navigationBuilder(
             ),
     ) {
         CachePlaylistScreen(navController, scrollBehavior)
+    }
+    composable(
+        route = "top_playlist/{top}",
+        arguments =
+            listOf(
+                navArgument("top") {
+                    type = NavType.StringType
+                },
+            ),
+    ) {
+        TopPlaylistScreen(navController, scrollBehavior)
     }
 
     composable(

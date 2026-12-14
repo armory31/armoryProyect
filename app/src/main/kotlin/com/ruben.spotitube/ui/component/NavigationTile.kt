@@ -7,6 +7,7 @@
 
 
 package com.ruben.spotitube.ui.component
+import com.ruben.spotitube.AppTypography
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
@@ -63,7 +64,7 @@ fun NavigationTile(
 
         Text(
             text = title,
-            style = MaterialTheme.typography.labelMedium,
+            style = AppTypography.labelStyle,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

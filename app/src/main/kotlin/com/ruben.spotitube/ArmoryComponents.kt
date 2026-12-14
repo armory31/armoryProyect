@@ -271,7 +271,9 @@ fun ArmoryHeader(
         ) {
             Text(
                 text = "ARMORY",
-                style = MaterialTheme.typography.displayLarge.copy(letterSpacing = 4.sp),
+                style = AppTypography.brandStyle,
+                maxLines = 1,
+                softWrap = false,
                 textAlign = TextAlign.Center
             )
         }
@@ -398,8 +400,8 @@ fun MiniPlayer(
             TrackThumbnail(nowPlaying.thumbnailUrl ?: "", size = 48, radius = 10)
 
             Column(modifier = Modifier.weight(1f)) {
-                Text(nowPlaying.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(nowPlaying.artists.joinToString { it.name }, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(nowPlaying.title, style = AppTypography.titleStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(nowPlaying.artists.joinToString { it.name }, style = AppTypography.bodyStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
 
             Row(
@@ -544,7 +546,7 @@ fun ArmoryNavigationBar(
                     label = {
                         Text(
                             label,
-                            style = MaterialTheme.typography.bodySmall.let {
+                            style = AppTypography.captionStyle.let {
                                 if (isSelected) it.copy(color = ArmoryColors.TextGold, fontWeight = FontWeight.Bold) else it
                             }
                         )

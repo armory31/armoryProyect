@@ -7,6 +7,7 @@
 
 
 package com.ruben.spotitube.ui.screens.playlist
+import com.ruben.spotitube.AppTypography
 
 import com.ruben.spotitube.ArmoryColors
 import com.ruben.spotitube.ArmoryArtworkBackdrop
@@ -17,6 +18,7 @@ import androidx.compose.material3.ButtonDefaults
 import android.annotation.SuppressLint
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -28,6 +30,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -128,6 +131,7 @@ import com.ruben.spotitube.ui.component.DraggableScrollbar
 import com.ruben.spotitube.ui.component.EditPlaylistDialog
 import com.ruben.spotitube.ui.component.EmptyPlaceholder
 import com.ruben.spotitube.ui.component.IconButton
+import com.ruben.spotitube.ui.component.ListDialog
 import com.ruben.spotitube.ui.component.LocalMenuState
 import com.ruben.spotitube.ui.component.SongListItem
 import com.ruben.spotitube.ui.component.SortHeader
@@ -185,12 +189,47 @@ fun LocalPlaylistScreen(
     val (disableBlur) = rememberPreference(DisableBlurKey, false)
     var showAssignTagsDialog by remember { mutableStateOf(false) }
 
+    var showAddDialog by remember { mutableStateOf(false) }
+
     if (showAssignTagsDialog && playlist != null) {
         AssignTagsDialog(
             database = database,
             playlistId = playlist!!.id,
             onDismiss = { showAssignTagsDialog = false }
         )
+    }
+
+    if (showAddDialog && playlist != null) {
+        ListDialog(onDismiss = { showAddDialog = false }) {
+            item {
+                Text(
+                    text = stringResource(R.string.add_local),
+                    style = AppTypography.bodyStyle,
+                    color = ArmoryColors.Gold1,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            showAddDialog = false
+                            navController.navigate("add_songs/${playlist!!.id}")
+                        }
+                        .padding(horizontal = 24.dp, vertical = 16.dp),
+                )
+            }
+            item {
+                Text(
+                    text = stringResource(R.string.add_online),
+                    style = AppTypography.bodyStyle,
+                    color = ArmoryColors.Gold1,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            showAddDialog = false
+                            navController.navigate("library_search/ALL?addTo=${playlist!!.id}")
+                        }
+                        .padding(horizontal = 24.dp, vertical = 16.dp),
+                )
+            }
+        }
     }
 
     val coroutineScope = rememberCoroutineScope()
@@ -319,7 +358,7 @@ fun LocalPlaylistScreen(
                         R.string.remove_download_playlist_confirm,
                         playlist?.playlist!!.name
                     ),
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = AppTypography.bodyStyle,
                     modifier = Modifier.padding(horizontal = 18.dp),
                 )
             },
@@ -361,7 +400,7 @@ fun LocalPlaylistScreen(
                         R.string.delete_playlist_confirm,
                         playlist?.playlist!!.name
                     ),
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = AppTypography.bodyStyle,
                     modifier = Modifier.padding(horizontal = 18.dp)
                 )
             },
@@ -391,10 +430,7 @@ fun LocalPlaylistScreen(
 
     val headerItems by remember {
         derivedStateOf {
-            val current = playlist
-            val hasContent = current != null &&
-                (current.songCount > 0 || current.playlist.remoteSongCount != 0)
-            if (hasContent && !isSearching) 2 else 0
+            if (playlist != null && !isSearching) 2 else 0
         }
     }
     val lazyListState = rememberLazyListState()
@@ -471,15 +507,7 @@ fun LocalPlaylistScreen(
             modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         ) {
             playlist?.let { playlist ->
-                if (playlist.songCount == 0 && playlist.playlist.remoteSongCount == 0) {
-                    item {
-                        EmptyPlaceholder(
-                            icon = R.drawable.music_note,
-                            text = stringResource(R.string.playlist_is_empty),
-                        )
-                    }
-                } else {
-                    if (!isSearching) {
+                if (!isSearching) {
                         // Hero Header
                         item(key = "header") {
                             Column(
@@ -654,16 +682,18 @@ fun LocalPlaylistScreen(
                                     // Play Button (Plata Metálico)
                                     Button(
                                         onClick = {
-                                            playerConnection.playQueue(
-                                                ListQueue(
-                                                    title = playlist.playlist.name,
-                                                    items = songs.map { it.toMediaItem() },
-                                                    originType = "playlist",
-                                                    originId = viewModel.playlistId,
-                                                    originTitle = playlist?.playlist?.name,
-                                                    originThumbnailUrl = playlist?.thumbnails?.firstOrNull(),
-                                                ),
-                                            )
+                                            if (songs.isNotEmpty()) {
+                                                playerConnection.playQueue(
+                                                    ListQueue(
+                                                        title = playlist.playlist.name,
+                                                        items = songs.map { it.toMediaItem() },
+                                                        originType = "playlist",
+                                                        originId = viewModel.playlistId,
+                                                        originTitle = playlist.playlist.name,
+                                                        originThumbnailUrl = playlist.thumbnails.firstOrNull(),
+                                                    ),
+                                                )
+                                            }
                                         },
                                         shape = RoundedCornerShape(24.dp),
                                         colors = ButtonDefaults.buttonColors(
@@ -687,16 +717,18 @@ fun LocalPlaylistScreen(
                                     // Shuffle Button (Plata Metálico)
                                     Button(
                                         onClick = {
-                                            playerConnection.playQueue(
-                                                ListQueue(
-                                                    title = playlist.playlist.name,
-                                                    items = songs.shuffled().map { it.toMediaItem() },
-                                                    originType = "playlist",
-                                                    originId = viewModel.playlistId,
-                                                    originTitle = playlist?.playlist?.name,
-                                                    originThumbnailUrl = playlist?.thumbnails?.firstOrNull(),
-                                                ),
-                                            )
+                                            if (songs.isNotEmpty()) {
+                                                playerConnection.playQueue(
+                                                    ListQueue(
+                                                        title = playlist.playlist.name,
+                                                        items = songs.shuffled().map { it.toMediaItem() },
+                                                        originType = "playlist",
+                                                        originId = viewModel.playlistId,
+                                                        originTitle = playlist.playlist.name,
+                                                        originThumbnailUrl = playlist.thumbnails.firstOrNull(),
+                                                    ),
+                                                )
+                                            }
                                         },
                                         shape = RoundedCornerShape(24.dp),
                                         colors = ButtonDefaults.buttonColors(
@@ -848,13 +880,15 @@ fun LocalPlaylistScreen(
                                     // Start Mix Button
                                     Button(
                                         onClick = {
-                                            playerConnection.playQueue(
-                                                LocalMixQueue(
-                                                    database = database,
-                                                    playlistId = playlist.id,
-                                                    maxMixSize = 50,
-                                                ),
-                                            )
+                                            if (songs.isNotEmpty()) {
+                                                playerConnection.playQueue(
+                                                    LocalMixQueue(
+                                                        database = database,
+                                                        playlistId = playlist.id,
+                                                        maxMixSize = 50,
+                                                    ),
+                                                )
+                                            }
                                         },
                                         shape = RoundedCornerShape(24.dp),
                                         modifier = Modifier
@@ -896,6 +930,18 @@ fun LocalPlaylistScreen(
                                 },
                                 modifier = Modifier.weight(1f),
                             )
+                            if (editable) {
+                                IconButton(
+                                    onClick = { showAddDialog = true },
+                                    onLongClick = {},
+                                    modifier = Modifier.padding(horizontal = 6.dp),
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.playlist_add),
+                                        contentDescription = stringResource(R.string.add_songs_action),
+                                    )
+                                }
+                            }
                             if (editable && sortType == PlaylistSongSortType.CUSTOM) {
                                 IconButton(
                                     onClick = { locked = !locked },
@@ -910,8 +956,42 @@ fun LocalPlaylistScreen(
                             }
                         }
                     }
+
+                    if (playlist.songCount == 0) {
+                        item(key = "empty_placeholder") {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(vertical = 32.dp)
+                            ) {
+                                EmptyPlaceholder(
+                                    icon = R.drawable.music_note,
+                                    text = stringResource(R.string.playlist_is_empty),
+                                )
+                                if (editable) {
+                                    Spacer(modifier = Modifier.height(16.dp))
+                                    Button(
+                                        onClick = { showAddDialog = true },
+                                        colors = ButtonDefaults.buttonColors(containerColor = ArmoryColors.Gold1)
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(R.drawable.playlist_add),
+                                            contentDescription = null,
+                                            tint = ArmoryColors.AbsoluteBlack
+                                        )
+                                        Spacer(modifier = Modifier.width(8.dp))
+                                        Text(
+                                            text = stringResource(R.string.add_songs_action),
+                                            color = ArmoryColors.AbsoluteBlack,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
-            }
 
             // Songs List
             if (!selection) {
@@ -1202,7 +1282,7 @@ fun LocalPlaylistScreen(
                     val count = wrappedSongs.count { it.isSelected }
                     Text(
                         text = pluralStringResource(R.plurals.n_song, count, count),
-                        style = MaterialTheme.typography.titleLarge
+                        style = AppTypography.headlineStyle
                     )
                 } else if (isSearching) {
                     TextField(
@@ -1211,11 +1291,11 @@ fun LocalPlaylistScreen(
                         placeholder = {
                             Text(
                                 text = stringResource(R.string.search),
-                                style = MaterialTheme.typography.titleMedium
+                                style = AppTypography.titleStyle
                             )
                         },
                         singleLine = true,
-                        textStyle = MaterialTheme.typography.titleMedium,
+                        textStyle = AppTypography.titleStyle,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                         colors = TextFieldDefaults.colors(
                             focusedContainerColor = Color.Transparent,
@@ -1231,7 +1311,7 @@ fun LocalPlaylistScreen(
                 } else {
                     Text(
                         text = playlist?.playlist?.name.orEmpty(),
-                        style = MaterialTheme.typography.titleLarge,
+                        style = AppTypography.headlineStyle,
                         color = MainHeadingColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -1347,7 +1427,7 @@ private fun MetadataChip(
             )
             Text(
                 text = text,
-                style = MaterialTheme.typography.labelMedium,
+                style = AppTypography.labelStyle,
                 color = textColor ?: MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1
             )

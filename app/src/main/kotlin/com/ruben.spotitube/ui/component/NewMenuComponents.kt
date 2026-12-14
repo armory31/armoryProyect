@@ -7,6 +7,7 @@
 
 
 package com.ruben.spotitube.ui.component
+import com.ruben.spotitube.AppTypography
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -118,7 +119,7 @@ fun NewActionButton(
             
             Text(
                 text = text,
-                style = MaterialTheme.typography.labelMedium,
+                style = AppTypography.labelStyle,
                 color = animatedContent,
                 textAlign = TextAlign.Center,
                 maxLines = 2,
@@ -160,7 +161,7 @@ fun NewMenuSectionHeader(
 ) {
     Text(
         text = text,
-        style = MaterialTheme.typography.titleMedium.copy(
+        style = AppTypography.titleStyle.copy(
             fontWeight = FontWeight.SemiBold,
             fontSize = 16.sp
         ),

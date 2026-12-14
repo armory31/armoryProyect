@@ -913,26 +913,6 @@ object YouTube {
         }
 
         if (parsed.sections.isEmpty()) {
-            val contents = response.contents?.singleColumnBrowseResultsRenderer?.tabs?.firstOrNull()
-                ?.tabRenderer?.content?.sectionListRenderer?.contents
-                ?: response.contents?.sectionListRenderer?.contents
-            val rendererNames = contents?.mapNotNull { c ->
-                when {
-                    c.musicCarouselShelfRenderer != null -> "musicCarouselShelfRenderer"
-                    c.musicShelfRenderer != null -> "musicShelfRenderer"
-                    c.musicCardShelfRenderer != null -> "musicCardShelfRenderer"
-                    c.musicPlaylistShelfRenderer != null -> "musicPlaylistShelfRenderer"
-                    c.musicDescriptionShelfRenderer != null -> "musicDescriptionShelfRenderer"
-                    c.musicResponsiveHeaderRenderer != null -> "musicResponsiveHeaderRenderer"
-                    c.musicEditablePlaylistDetailHeaderRenderer != null -> "musicEditablePlaylistDetailHeaderRenderer"
-                    c.gridRenderer != null -> "gridRenderer"
-                    c.itemSectionRenderer != null -> "itemSectionRenderer"
-                    else -> null
-                }
-            }.orEmpty()
-            runCatching {
-                System.out.println("ChartsDebug: Charts empty for country $country. Renderers: $rendererNames")
-            }
             throw IllegalStateException("NO_DATA")
         }
 
@@ -1090,7 +1070,7 @@ object YouTube {
                 else -> null
             }
         } catch (e: Exception) {
-            println("Error converting chart item: ${e.message}\n${Json.encodeToString(renderer)}")
+            System.err.println("Error converting chart item: ${e.message}\n${Json.encodeToString(renderer)}")
             null
         }
     }
@@ -1156,7 +1136,7 @@ object YouTube {
                 else -> null
             }
         } catch (e: Exception) {
-            println("Error converting two row item: ${e.message}\n${Json.encodeToString(renderer)}")
+            System.err.println("Error converting two row item: ${e.message}\n${Json.encodeToString(renderer)}")
             null
         }
     }

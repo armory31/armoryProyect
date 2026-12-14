@@ -9,6 +9,7 @@
 
 
 package com.ruben.spotitube.ui.player
+import com.ruben.spotitube.AppTypography
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
@@ -149,7 +150,7 @@ fun CurrentSongHeader(
             ) {
                 Text(
                     text = mediaMetadata?.title ?: "",
-                    style = MaterialTheme.typography.titleLarge,
+                    style = AppTypography.headlineStyle,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -157,7 +158,7 @@ fun CurrentSongHeader(
                 )
                 Text(
                     text = mediaMetadata?.artists?.joinToString(", ") { it.name } ?: "",
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = AppTypography.bodyStyle,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     color = onBackgroundColor.copy(alpha = 0.6f)
@@ -230,7 +231,7 @@ fun CurrentSongHeader(
             Text(
                 text = pluralStringResource(R.plurals.n_song, songCount, songCount)
                         + "  •  " + makeTimeString(queueDuration * 1000L),
-                style = MaterialTheme.typography.labelMedium,
+                style = AppTypography.labelStyle,
                 color = onBackgroundColor.copy(alpha = 0.55f),
                 modifier = Modifier.padding(end = 14.dp)
             )
@@ -311,7 +312,7 @@ fun CurrentSongHeader(
 
         Text(
             text = stringResource(R.string.queue_continue_playing),
-            style = MaterialTheme.typography.titleMedium,
+            style = AppTypography.titleStyle,
             fontWeight = FontWeight.SemiBold,
             color = onBackgroundColor
         )
@@ -320,7 +321,7 @@ fun CurrentSongHeader(
 
         Text(
             text = stringResource(R.string.queue_autoplaying_similar),
-            style = MaterialTheme.typography.bodySmall,
+            style = AppTypography.captionStyle,
             color = onBackgroundColor.copy(alpha = 0.5f)
         )
 
@@ -355,7 +356,7 @@ fun SleepTimerDialog(
                     text = stringResource(R.string.sleep_timer),
                     overflow = TextOverflow.Ellipsis,
                     maxLines = 1,
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = AppTypography.sectionStyle,
                 )
             }
         },
@@ -375,7 +376,7 @@ fun SleepTimerDialog(
                         sleepTimerValue.roundToInt(),
                         sleepTimerValue.roundToInt()
                     ),
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = AppTypography.bodyStyle,
                 )
 
                 Spacer(Modifier.height(16.dp))
@@ -633,7 +634,7 @@ fun QueueCollapsedContentV3(
                     Text(
                         text = stringResource(id = R.string.queue),
                         color = textBackgroundColor.copy(alpha = 0.7f),
-                        style = MaterialTheme.typography.labelMedium,
+                        style = AppTypography.labelStyle,
                         maxLines = 1
                     )
                 }
@@ -655,7 +656,7 @@ fun QueueCollapsedContentV3(
                         Text(
                             text = makeTimeString(sleepTimerTimeLeft),
                             color = textBackgroundColor.copy(alpha = 0.85f),
-                            style = MaterialTheme.typography.labelMedium,
+                            style = AppTypography.labelStyle,
                             maxLines = 1
                         )
                     } else {
@@ -690,7 +691,7 @@ fun QueueCollapsedContentV3(
                     Text(
                         text = stringResource(id = R.string.lyrics),
                         color = textBackgroundColor.copy(alpha = 0.7f),
-                        style = MaterialTheme.typography.labelMedium,
+                        style = AppTypography.labelStyle,
                         maxLines = 1
                     )
                 }
@@ -900,7 +901,7 @@ fun QueueCollapsedContentV4(
                     Text(
                         text = stringResource(id = R.string.queue),
                         color = textBackgroundColor,
-                        style = MaterialTheme.typography.labelLarge,
+                        style = AppTypography.labelStyle,
                         maxLines = 1
                     )
                 }
@@ -928,7 +929,7 @@ fun QueueCollapsedContentV4(
                         Text(
                             text = makeTimeString(sleepTimerTimeLeft),
                             color = textBackgroundColor,
-                            style = MaterialTheme.typography.labelSmall,
+                            style = AppTypography.captionStyle,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             textAlign = TextAlign.Center,
@@ -974,7 +975,7 @@ fun QueueCollapsedContentV4(
                     Text(
                         text = stringResource(id = R.string.lyrics),
                         color = textBackgroundColor,
-                        style = MaterialTheme.typography.labelLarge,
+                        style = AppTypography.labelStyle,
                         maxLines = 1
                     )
                 }
@@ -1069,7 +1070,7 @@ fun QueueCollapsedContentV7(
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = deviceName,
-                        style = MaterialTheme.typography.labelMedium,
+                        style = AppTypography.labelStyle,
                         color = textBackgroundColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,

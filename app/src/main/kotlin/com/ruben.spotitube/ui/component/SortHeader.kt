@@ -5,6 +5,7 @@
  */
 
 package com.ruben.spotitube.ui.component
+import com.ruben.spotitube.AppTypography
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -76,7 +77,7 @@ inline fun <reified T : Enum<T>> SortHeader(
                 Text(
                     text = stringResource(sortTypeText(sortType)),
                     color = ArmoryColors.TextGold,
-                    style = MaterialTheme.typography.labelLarge,
+                    style = AppTypography.labelStyle,
                 )
                 Icon(
                     imageVector = Icons.Rounded.ArrowDropDown,

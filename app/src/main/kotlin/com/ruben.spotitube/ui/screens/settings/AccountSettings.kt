@@ -7,6 +7,7 @@
 
 
 package com.ruben.spotitube.ui.screens.settings
+import com.ruben.spotitube.AppTypography
 
 import android.app.Activity
 import android.content.Intent
@@ -78,10 +79,14 @@ import com.ruben.spotitube.constants.AccountAvatarUriKey
 import com.ruben.spotitube.constants.AccountNameKey
 import com.ruben.spotitube.utils.SessionManager
 import com.ruben.spotitube.utils.Updater
+import com.ruben.spotitube.utils.dataStore
 import com.ruben.spotitube.utils.isInternetAvailable
 import com.ruben.spotitube.utils.rememberPreference
 import com.google.firebase.auth.FirebaseAuth
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import com.ruben.spotitube.ui.LocalRestoreCoordinator
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
 fun AccountSettings(
@@ -91,6 +96,9 @@ fun AccountSettings(
 ) {
     val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
+
+    val restoreCoordinator = LocalRestoreCoordinator.current
+    val isRestoring by restoreCoordinator.isRestoring.collectAsStateWithLifecycle()
 
     val (accountNamePref, onAccountNameChange) = rememberPreference(AccountNameKey, "")
     val (accountAvatarUriPref) = rememberPreference(AccountAvatarUriKey, "")
@@ -108,7 +116,6 @@ fun AccountSettings(
 
     var showLogoutProgress by remember { mutableStateOf(false) }
     var isBackupLoading by remember { mutableStateOf(false) }
-    var isRestoreLoading by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
     val syncManager = LocalSyncManager.current
     val playerConnection = LocalPlayerConnection.current
@@ -134,7 +141,7 @@ fun AccountSettings(
         )
     }
 
-    if (isRestoreLoading) {
+    if (isRestoring) {
         AlertDialog(
             onDismissRequest = { },
             confirmButton = { },
@@ -203,21 +210,27 @@ fun AccountSettings(
                 onLogout = {
                     showLogoutProgress = true
                     coroutineScope.launch {
-                        val success = syncManager.handleLogout(context)
+                        val result = syncManager.handleLogout(context)
                         showLogoutProgress = false
-                        if (success) {
-                            playerConnection?.service?.stopAndClearPlayback()
-                            File(context.filesDir, MusicService.PERSISTENT_QUEUE_FILE).delete()
-                            File(context.filesDir, MusicService.PERSISTENT_AUTOMIX_FILE).delete()
-                            File(context.filesDir, MusicService.PERSISTENT_PLAYER_STATE_FILE).delete()
-                            session.logout()
-                            (context as? Activity)?.finish()
-                            context.startActivity(Intent(context, LoginActivity::class.java))
-                        } else {
-                            if (syncManager.profilePushFailed) {
-                                Toast.makeText(context, R.string.profile_push_failed_warning, Toast.LENGTH_LONG).show()
-                            } else {
-                                Toast.makeText(context, R.string.logout_no_connection_warning, Toast.LENGTH_LONG).show()
+                        when (result) {
+                            com.ruben.spotitube.sync.LogoutResult.SUCCESS -> {
+                                playerConnection?.service?.stopAndClearPlayback()
+                                File(context.filesDir, MusicService.PERSISTENT_QUEUE_FILE).delete()
+                                File(context.filesDir, MusicService.PERSISTENT_AUTOMIX_FILE).delete()
+                                File(context.filesDir, MusicService.PERSISTENT_PLAYER_STATE_FILE).delete()
+                                session.logout()
+                                (context as? Activity)?.finish()
+                                context.startActivity(Intent(context, LoginActivity::class.java))
+                            }
+                            com.ruben.spotitube.sync.LogoutResult.RESTORE_PENDING -> {
+                                restoreCoordinator.showLogoutConfirmDialog()
+                            }
+                            com.ruben.spotitube.sync.LogoutResult.PUSH_FAILED -> {
+                                if (syncManager.profilePushFailed) {
+                                    Toast.makeText(context, R.string.profile_push_failed_warning, Toast.LENGTH_LONG).show()
+                                } else {
+                                    Toast.makeText(context, R.string.logout_no_connection_warning, Toast.LENGTH_LONG).show()
+                                }
                             }
                         }
                     }
@@ -233,6 +246,11 @@ fun AccountSettings(
                     onClick = {
                         coroutineScope.launch {
                             if (isInternetAvailable(context)) {
+                                val isPending = context.dataStore.data.first()[com.ruben.spotitube.constants.InitialRestorePendingKey] ?: false
+                                if (isPending) {
+                                    Toast.makeText(context, "Restauración pendiente: restaura primero tu biblioteca", Toast.LENGTH_LONG).show()
+                                    return@launch
+                                }
                                 isBackupLoading = true
                                 try {
                                     val pushSuccess = syncManager.pushLibraryToCloud()
@@ -265,23 +283,7 @@ fun AccountSettings(
                     title = "Restaurar copia desde Firebase",
                     subtitle = "Descarga tu biblioteca guardada en la nube",
                     onClick = {
-                        coroutineScope.launch {
-                            if (isInternetAvailable(context)) {
-                                isRestoreLoading = true
-                                try {
-                                    syncManager.restoreProfile()
-                                    val lib = syncManager.getUserLibrary()
-                                    syncManager.applyLibraryToLocal(lib)
-                                    Toast.makeText(context, "Biblioteca restaurada con éxito", Toast.LENGTH_SHORT).show()
-                                } catch (e: Exception) {
-                                    Toast.makeText(context, e.message ?: "Error al restaurar copia", Toast.LENGTH_LONG).show()
-                                } finally {
-                                    isRestoreLoading = false
-                                }
-                            } else {
-                                Toast.makeText(context, "Sin conexión a internet", Toast.LENGTH_SHORT).show()
-                            }
-                        }
+                        restoreCoordinator.executeRestore(isManual = true)
                     }
                 )
             }
@@ -367,7 +369,7 @@ private fun AccountSettingsHeader(onClose: () -> Unit) {
 
                 Text(
                     text = stringResource(id = R.string.app_name),
-                    style = MaterialTheme.typography.titleLarge,
+                    style = AppTypography.headlineStyle,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -460,7 +462,7 @@ fun AccountCard(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = if (isLoggedIn) accountName else stringResource(R.string.login),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = AppTypography.titleStyle,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
@@ -471,7 +473,7 @@ fun AccountCard(
                     Spacer(Modifier.height(2.dp))
                     Text(
                         text = accountEmail,
-                        style = MaterialTheme.typography.bodySmall,
+                        style = AppTypography.captionStyle,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -480,7 +482,7 @@ fun AccountCard(
                     Spacer(Modifier.height(2.dp))
                     Text(
                         text = stringResource(R.string.not_logged_in),
-                        style = MaterialTheme.typography.bodySmall,
+                        style = AppTypography.captionStyle,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
@@ -515,7 +517,7 @@ fun AccountCard(
                     ) {
                         Text(
                             text = stringResource(R.string.action_logout),
-                            style = MaterialTheme.typography.labelMedium
+                            style = AppTypography.labelStyle
                         )
                     }
                 }
@@ -533,7 +535,7 @@ private fun SettingsSection(
         if (title != null) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.labelLarge,
+                style = AppTypography.labelStyle,
                 color = MaterialTheme.colorScheme.primary,
                 fontWeight = FontWeight.Medium,
                 modifier = Modifier.padding(start = 8.dp, bottom = 8.dp)
@@ -606,14 +608,14 @@ private fun SettingsClickableItem(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.bodyLarge,
+                style = AppTypography.bodyStyle,
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurface
             )
             if (subtitle != null) {
                 Text(
                     text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = AppTypography.captionStyle,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -666,14 +668,14 @@ private fun SettingsToggleItem(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.bodyLarge,
+                style = AppTypography.bodyStyle,
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurface
             )
             if (subtitle != null) {
                 Text(
                     text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = AppTypography.captionStyle,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -740,13 +742,13 @@ private fun UpdateAvailableItem(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = stringResource(R.string.new_version_available),
-                style = MaterialTheme.typography.bodyLarge,
+                style = AppTypography.bodyStyle,
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.tertiary
             )
             Text(
                 text = latestVersion,
-                style = MaterialTheme.typography.bodySmall,
+                style = AppTypography.captionStyle,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -757,7 +759,7 @@ private fun UpdateAvailableItem(
         ) {
             Text(
                 text = stringResource(R.string.update_text),
-                style = MaterialTheme.typography.labelSmall,
+                style = AppTypography.captionStyle,
                 color = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
             )
@@ -775,14 +777,14 @@ private fun AppVersionFooter() {
     ) {
         Text(
             text = stringResource(R.string.app_name),
-            style = MaterialTheme.typography.labelMedium,
+            style = AppTypography.labelStyle,
             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
             fontWeight = FontWeight.Medium
         )
         Spacer(Modifier.height(2.dp))
         Text(
             text = "Version ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
-            style = MaterialTheme.typography.labelSmall,
+            style = AppTypography.captionStyle,
             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
         )
     }

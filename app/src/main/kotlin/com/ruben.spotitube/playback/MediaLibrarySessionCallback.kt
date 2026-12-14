@@ -10,10 +10,8 @@ package com.ruben.spotitube.playback
 
 import android.content.ContentResolver
 import android.content.Context
-import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import android.view.KeyEvent
 import androidx.annotation.DrawableRes
 import androidx.core.net.toUri
 import androidx.media3.common.MediaItem
@@ -24,24 +22,21 @@ import androidx.media3.session.LibraryResult
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaSession
-import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionError
-import androidx.media3.session.SessionResult
 import timber.log.Timber
 import com.ruben.spotitube.R
 import com.ruben.spotitube.constants.AlbumSortType
 import com.ruben.spotitube.constants.ArtistSongSortType
 import com.ruben.spotitube.constants.ArtistSortType
-import com.ruben.spotitube.constants.MediaSessionConstants
 import com.ruben.spotitube.constants.PlaylistSortType
 import com.ruben.spotitube.constants.SongSortType
 import com.ruben.spotitube.db.MusicDatabase
 import com.ruben.spotitube.db.entities.SavedArtistEntity
 import com.ruben.spotitube.db.entities.PlaylistEntity
+import com.ruben.spotitube.ui.utils.highRes
 import com.ruben.spotitube.db.entities.Song
 import com.ruben.spotitube.db.entities.SavedSongEntity
 import com.ruben.spotitube.extensions.toMediaItem
-import com.ruben.spotitube.extensions.toggleRepeatMode
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
@@ -65,10 +60,6 @@ constructor(
     val downloadUtil: DownloadUtil,
 ) : MediaLibrarySession.Callback {
     private val scope = CoroutineScope(Dispatchers.Main) + Job()
-    var toggleSongSaved: () -> Unit = {}
-    var toggleStartRadio: () -> Unit = {}
-    var toggleLibrary: () -> Unit = {}
-    var onCustomCommandHandled: () -> Unit = {}
 
     private fun browsableExtras(
         browsableHint: Int = CONTENT_STYLE_GRID_ITEM,
@@ -92,103 +83,19 @@ constructor(
     ): MediaSession.ConnectionResult {
         Timber.tag("MusicService").d("onConnect from package=${controller.packageName}, uid=${controller.uid}, isTrusted=${controller.isTrusted}")
         val connectionResult = super.onConnect(session, controller)
-        val sessionCommands = connectionResult.availableSessionCommands.buildUpon()
-            .add(MediaSessionConstants.CommandToggleSaved)
-            .add(MediaSessionConstants.CommandToggleStartRadio)
-            .add(MediaSessionConstants.CommandToggleLibrary)
-            .add(MediaSessionConstants.CommandToggleShuffle)
-            .add(MediaSessionConstants.CommandToggleRepeatMode)
-            .build()
-
-        val playerCommands = connectionResult.availablePlayerCommands.buildUpon()
-            .add(Player.COMMAND_PLAY_PAUSE)
-            .add(Player.COMMAND_SEEK_TO_DEFAULT_POSITION)
-            .add(Player.COMMAND_SEEK_TO_MEDIA_ITEM)
-            .add(Player.COMMAND_SEEK_BACK)
-            .add(Player.COMMAND_SEEK_FORWARD)
-            .add(Player.COMMAND_SEEK_TO_NEXT)
-            .add(Player.COMMAND_SEEK_TO_PREVIOUS)
-            .add(Player.COMMAND_SET_REPEAT_MODE)
-            .add(Player.COMMAND_SET_SHUFFLE_MODE)
-            .build()
-
-        val isSystemOrNotification = session.isMediaNotificationController(controller) ||
-            controller.packageName == "com.android.systemui" ||
-            controller.packageName.contains("miui") ||
-            controller.packageName.contains("systemui")
-
-        if (isSystemOrNotification) {
-            return MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller)
-                .setAvailableSessionCommands(sessionCommands)
-                .setAvailablePlayerCommands(playerCommands)
-                .build()
-        }
-
-        return MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller)
-            .setAvailableSessionCommands(sessionCommands)
-            .setAvailablePlayerCommands(connectionResult.availablePlayerCommands)
+        return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+            .setAvailableSessionCommands(connectionResult.availableSessionCommands)
+            .setAvailablePlayerCommands(MediaSession.ConnectionResult.DEFAULT_PLAYER_COMMANDS)
             .build()
     }
 
-    override fun onCustomCommand(
+    override fun onPlayerCommandRequest(
         session: MediaSession,
         controller: MediaSession.ControllerInfo,
-        customCommand: SessionCommand,
-        args: Bundle,
-    ): ListenableFuture<SessionResult> {
-        when (customCommand.customAction) {
-            MediaSessionConstants.ACTION_TOGGLE_SAVED -> toggleSongSaved()
-            MediaSessionConstants.ACTION_TOGGLE_START_RADIO -> toggleStartRadio()
-            MediaSessionConstants.ACTION_TOGGLE_LIBRARY -> toggleLibrary()
-            MediaSessionConstants.ACTION_TOGGLE_SHUFFLE -> session.player.shuffleModeEnabled =
-                !session.player.shuffleModeEnabled
-
-            MediaSessionConstants.ACTION_TOGGLE_REPEAT_MODE -> session.player.toggleRepeatMode()
-        }
-        onCustomCommandHandled()
-        return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
-    }
-
-    override fun onMediaButtonEvent(
-        session: MediaSession,
-        controllerInfo: MediaSession.ControllerInfo,
-        intent: Intent,
-    ): Boolean {
-        if (Intent.ACTION_MEDIA_BUTTON == intent.action) {
-            val keyEvent = intent.getParcelableExtra<KeyEvent>(Intent.EXTRA_KEY_EVENT)
-            if (keyEvent != null && keyEvent.action == KeyEvent.ACTION_DOWN) {
-                when (keyEvent.keyCode) {
-                    KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
-                    KeyEvent.KEYCODE_HEADSETHOOK -> {
-                        if (session.player.isPlaying) {
-                            session.player.pause()
-                        } else {
-                            session.player.play()
-                        }
-                        return true
-                    }
-                    KeyEvent.KEYCODE_MEDIA_PLAY -> {
-                        session.player.play()
-                        return true
-                    }
-                    KeyEvent.KEYCODE_MEDIA_PAUSE -> {
-                        session.player.pause()
-                        return true
-                    }
-                    KeyEvent.KEYCODE_MEDIA_NEXT,
-                    KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> {
-                        session.player.seekToNext()
-                        return true
-                    }
-                    KeyEvent.KEYCODE_MEDIA_PREVIOUS,
-                    KeyEvent.KEYCODE_MEDIA_REWIND -> {
-                        session.player.seekToPrevious()
-                        return true
-                    }
-                }
-            }
-        }
-        return super.onMediaButtonEvent(session, controllerInfo, intent)
+        playerCommand: Int,
+    ): Int {
+        Timber.tag("MusicService").d("onPlayerCommandRequest command=$playerCommand from=${controller.packageName}")
+        return super.onPlayerCommandRequest(session, controller, playerCommand)
     }
 
     override fun onGetLibraryRoot(
@@ -805,7 +712,7 @@ constructor(
                     .setTitle(song.title)
                     .setSubtitle(artists.joinToString { it.name })
                     .setArtist(artists.joinToString { it.name })
-                    .setArtworkUri(song.thumbnailUrl?.toUri())
+                    .setArtworkUri(song.thumbnailUrl?.highRes()?.toUri())
                     .setIsPlayable(true)
                     .setIsBrowsable(false)
                     .setMediaType(MediaMetadata.MEDIA_TYPE_MUSIC)

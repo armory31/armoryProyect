@@ -5,6 +5,7 @@
  */
 
 package com.ruben.spotitube.ui.component
+import com.ruben.spotitube.AppTypography
 
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -19,7 +20,7 @@ import com.mikepenz.markdown.m3.markdownTypography
 fun MarkdownText(
     markdown: String,
     modifier: Modifier = Modifier,
-    style: TextStyle = MaterialTheme.typography.bodyMedium,
+    style: TextStyle = AppTypography.bodyStyle,
     color: Color = MaterialTheme.colorScheme.onSurface,
 ) {
     Markdown(

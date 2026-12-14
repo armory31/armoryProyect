@@ -7,6 +7,7 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package com.ruben.spotitube.ui.player
+import com.ruben.spotitube.AppTypography
 
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
@@ -124,7 +125,7 @@ fun PlaybackError(
                 ) {
                     Text(
                         text = title,
-                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                        style = AppTypography.titleStyle.copy(fontWeight = FontWeight.SemiBold),
                         color = MaterialTheme.colorScheme.onErrorContainer,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -139,7 +140,7 @@ fun PlaybackError(
             ) {
                 Text(
                     text = details,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = AppTypography.captionStyle,
                     color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.92f),
                     modifier = Modifier.padding(12.dp),
                     maxLines = 12,

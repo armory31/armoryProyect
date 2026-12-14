@@ -7,16 +7,17 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.ruben.spotitube.AppTypography
+import com.ruben.spotitube.R
 import com.ruben.spotitube.playback.DownloadProgress
 
 @Composable
@@ -26,14 +27,14 @@ internal fun DownloadProgressPopup(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        tonalElevation = 6.dp,
+        shape = ArmoryDialogDefaults.popupShape,
+        color = ArmoryDialogDefaults.containerColor,
+        tonalElevation = ArmoryDialogDefaults.tonalElevation,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(ArmoryDialogDefaults.popupPadding),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -41,32 +42,35 @@ internal fun DownloadProgressPopup(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 val titleText = if (progress.isActive) {
-                    "Descargando ${progress.completed}/${progress.total}"
+                    stringResource(R.string.downloading_progress, progress.completed, progress.total)
                 } else {
-                    "Descarga completada"
+                    stringResource(R.string.download_completed)
                 }
                 Text(
                     text = titleText,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = AppTypography.bodyStyle,
                     fontWeight = FontWeight.SemiBold,
+                    color = ArmoryDialogDefaults.bodyColor,
                 )
                 Text(
                     text = "${progress.percent}%",
-                    style = MaterialTheme.typography.bodySmall,
+                    style = AppTypography.captionStyle,
                     fontWeight = FontWeight.Bold,
+                    color = ArmoryDialogDefaults.bodyColor,
                 )
             }
             Spacer(modifier = Modifier.height(8.dp))
             LinearProgressIndicator(
                 progress = { progress.percent / 100f },
+                color = ArmoryDialogDefaults.progressIndicatorColor,
                 modifier = Modifier.fillMaxWidth(),
             )
             if (progress.failed > 0) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "${progress.failed} fallidas",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.error,
+                    text = stringResource(R.string.download_failed_count, progress.failed),
+                    style = AppTypography.captionStyle,
+                    color = ArmoryDialogDefaults.errorColor,
                 )
             }
         }

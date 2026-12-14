@@ -12,7 +12,6 @@ package com.ruben.spotitube.viewmodels
 
 
 import android.content.Context
-import android.util.Log
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.SavedStateHandle
@@ -258,8 +257,6 @@ constructor(
                         }.let { if (descending && sortType != AlbumSortType.CUSTOM) it.reversed() else it }
                     }
                 }
-            }.onEach { albumsList ->
-                Log.d("SAVED_ALBUM_DEBUG", "3. ViewModel (allAlbums) emite ${albumsList.size} álbumes a la UI")
             }.stateIn(viewModelScope, SharingStarted.Lazily, emptyList())
 
     init {

@@ -7,6 +7,8 @@
     <string name="playlists">Playlists</string>
     <string name="history">Historial</string>
     <string name="stats">Estadísticas</string>
+    <string name="stats_subtitle">Tus hábitos de escucha</string>
+    <string name="year_in_music_subtitle">Resumen de tu año musical</string>
     <string name="mood_and_genres">Géneros</string>
     <string name="account">Cuenta</string>
     <string name="speed_dial">Marcado rápido</string>
@@ -517,4 +519,111 @@
     <string name="apply">Aplicar</string>
     <string name="region_others">Otros</string>
     <string name="ok">Aceptar</string>
+
+    <!-- Cadenas para confirmación de descarga y colecciones -->
+    <string name="confirm_download_title">Confirmar descarga</string>
+    <string name="confirm_download_message">¿Seguro que desea descargar «%s»? Esto consumirá espacio de almacenamiento y datos móviles/Wi-Fi.</string>
+    <string name="download_preparing">Preparando descarga de «%s»…</string>
+    <string name="download_started">Descarga iniciada para «%s»</string>
+    <string name="no_songs_to_download">No hay canciones disponibles para descargar</string>
+    <string name="download_failed_for">Error al obtener las canciones de «%s»</string>
+    <string name="select_playlist_to_download">Elegir playlist para descargar</string>
+    <string name="select_album_to_download">Elegir álbum para descargar</string>
+    <string name="search_playlist">Buscar playlist</string>
+    <string name="download_online">Descarga online</string>
+    <string name="download_local">Descarga local</string>
+    <string name="empty_saved_playlists">No hay playlists guardadas</string>
+    <string name="empty_saved_albums">No hay álbumes guardados</string>
+
+    <!-- Cadenas para añadir canciones -->
+    <string name="add_songs_title">Añadir canciones</string>
+    <string name="add_local">Añadir local</string>
+    <string name="add_online">Añadir online</string>
+    <string name="search_library_placeholder">Buscar en biblioteca…</string>
+    <string name="search_yt_placeholder">Buscar en YouTube Music…</string>
+    <string name="add">Añadir</string>
+    <string name="add_songs_button_format">Añadir (%s)</string>
+    <plurals name="n_albums_playlists">
+        <item quantity="one">%d álbum/playlist</item>
+        <item quantity="many">%d álbumes/playlists</item>
+        <item quantity="other">%d álbumes/playlists</item>
+    </plurals>
+    <plurals name="n_songs_inserted">
+        <item quantity="one">Añadida %d canción.</item>
+        <item quantity="many">Añadidas %d canciones.</item>
+        <item quantity="other">Añadidas %d canciones.</item>
+    </plurals>
+    <plurals name="n_songs_omitted">
+        <item quantity="one">(%d omitida por duplicada)</item>
+        <item quantity="many">(%d omitidas por duplicadas)</item>
+        <item quantity="other">(%d omitidas por duplicadas)</item>
+    </plurals>
+    <plurals name="n_songs_yt_failed">
+        <item quantity="one">(%d fallo en YouTube)</item>
+        <item quantity="many">(%d fallos en YouTube)</item>
+        <item quantity="other">(%d fallos en YouTube)</item>
+    </plurals>
+    <string name="add_songs_summary_failed_collections">Error al cargar: %s</string>
+    <string name="add_songs_error_occurred">No se pudieron añadir las canciones. Inténtalo de nuevo.</string>
+    <string name="network_error_search">Error de red en la búsqueda</string>
+    <string name="add_songs_action">Añadir canciones</string>
+
+    <string name="progress_loading_container">Cargando %1$d/%2$d: %3$s…</string>
+    <string name="progress_checking_duplicates">Verificando duplicadas…</string>
+    <string name="progress_inserting_songs">Insertando %d canciones…</string>
+    <string name="progress_syncing_youtube">Sincronizando con YouTube…</string>
+    <string name="progress_uploading_youtube">Subiendo a YouTube %1$d/%2$d…</string>
+    <string name="empty_collection">No hay canciones en esta colección</string>
+    <string name="review_selection">Revisar selección</string>
+    <string name="confirm_action">Confirmar</string>
+    <string name="continue_action">Continuar</string>
+
+    <!-- Storage & History Settings Warnings -->
+    <string name="enabled">Activado</string>
+    <string name="disabled">Desactivado</string>
+    <string name="playback_history_settings_title">Historial de reproducciones</string>
+    <string name="pause_listen_history">Guardar historial de reproducciones</string>
+    <string name="pause_listen_history_description">Registra las reproducciones de canciones, álbumes y artistas en la base de datos.</string>
+    <string name="song_cache_disabled_warning">Aviso: Con la caché de canciones en 0 MB, no se podrán reproducir sin conexión canciones no descargadas, aumentará el consumo de datos y desaparecerá la playlist \"En caché\" de la biblioteca.</string>
+    <string name="history_disabled_warning">Aviso: Con el historial pausado, no se guardará el registro de reproducciones de canciones, álbumes ni artistas, no se actualizarán los contadores, y desaparecerán \"My Top 50\", \"Mi año en música\" y las estadísticas.</string>
+
+    <!-- Dialog & Download strings -->
+    <string name="remove">Quitar</string>
+    <string name="downloading_progress">Descargando %1$d/%2$d</string>
+    <string name="download_completed">Descarga completada</string>
+    <string name="download_failed_count">%1$d fallidas</string>
+    <string name="importing_csv_playlist">Importando Playlist CSV</string>
+    <string name="import_csv_playlist">Importar Playlist CSV</string>
+    <string name="no_songs_found_in_csv">No se encontraron canciones en el CSV</string>
+    <string name="playlist_imported_successfully">Playlist importada correctamente</string>
+    <string name="playlists_imported_successfully">%1$d playlists importadas correctamente</string>
+    <string name="import_error">Error al importar: %1$s</string>
+    <string name="processing_csv_progress">Procesando %1$d de %2$d canciones (%3$d%%)</string>
+    <string name="starting_import">Iniciando importación…</string>
+    <string name="csv_selected_change">CSV Seleccionado (Cambiar)</string>
+    <string name="load_from_csv">Cargar desde CSV (.csv)</string>
+    <string name="default_csv_playlist_name">Playlist CSV</string>
+
+    <!-- Web Import & Region Groups strings -->
+    <string name="back">Atrás</string>
+    <string name="open_in_external_browser">Abrir en navegador externo</string>
+    <string name="google_login_notice">Si el inicio de sesión en Google es bloqueado en este navegador interno, usa \'Abrir en navegador externo\' y luego \'Cargar desde CSV\'.</string>
+    <string name="csv_capture_error">Error al capturar CSV: %1$s</string>
+    <string name="invalid_http_response">Respuesta HTTP no válida: %1$d</string>
+    <string name="region_group_countries_count">Países (%1$s)</string>
+    <string name="untitled_group">Sin nombre</string>
+    <string name="group_name">Nombre del grupo</string>
+    <string name="delete_group">Borrar grupo</string>
+    <string name="no_countries_selected">Sin países seleccionados</string>
+    <string name="add_group">Añadir grupo</string>
+    <string name="default_group_name_format">Grupo %1$d</string>
+    <string name="web_import_download_process_error">Error al procesar descarga: %1$s</string>
+    <string name="web_import_invalid_csv_error">El archivo descargado no es un CSV válido</string>
+    <string name="web_import_file_too_large_error">El archivo supera el límite de 10 MB</string>
+    <string name="web_import_web_capture_error">Error al capturar descarga de la web</string>
+    <string name="web_import_script_eval_error">Error al evaluar script de descarga: %1$s</string>
+    <string name="web_import_csv_decode_error">Error al decodificar CSV: %1$s</string>
+    <string name="web_import_blob_not_found_error">Blob no encontrado</string>
+    <string name="web_import_blob_read_error">Error al leer Blob: %1$s</string>
+    <string name="empty_data">Datos vacíos</string>
 </resources>

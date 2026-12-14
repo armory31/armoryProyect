@@ -5,8 +5,7 @@
  */
 
 package com.ruben.spotitube.ui.screens.library
-
-import android.util.Log
+import com.ruben.spotitube.AppTypography
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -102,7 +101,6 @@ fun LibraryAlbumsScreen(
     }
 
     val filteredAlbums = if (hideExplicit) albums.filter { !it.album.explicit } else albums
-    Log.d("SAVED_ALBUM_DEBUG", "4. UI Composable recortado por filtros -> Recibidos: ${albums.size}, A pintar en pantalla: ${filteredAlbums.size}")
 
     val filterContent = @Composable {
         LibraryFilterChips(
@@ -141,7 +139,7 @@ fun LibraryAlbumsScreen(
             Spacer(Modifier.weight(1f))
             Text(
                 text = pluralStringResource(R.plurals.n_album, filteredAlbums.size, filteredAlbums.size).uppercase(),
-                style = MaterialTheme.typography.labelSmall,
+                style = AppTypography.captionStyle,
                 color = ArmoryColors.Silver3,
                 letterSpacing = 1.sp
             )

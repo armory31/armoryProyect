@@ -4,10 +4,13 @@ import android.content.Context
 import androidx.hilt.work.HiltWorker
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import com.ruben.spotitube.constants.InitialRestorePendingKey
 import com.ruben.spotitube.sync.SyncManager
+import com.ruben.spotitube.utils.dataStore
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedInject
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.first
 import timber.log.Timber
 
 @HiltWorker
@@ -20,6 +23,11 @@ class SyncWorker @AssistedInject constructor(
     override suspend fun doWork(): Result {
         Timber.d("SyncWorker: Starting background sync...")
         return try {
+            val isRestorePending = applicationContext.dataStore.data.first()[InitialRestorePendingKey] ?: false
+            if (isRestorePending) {
+                Timber.w("SyncWorker: Skipping background sync because initial restore is pending")
+                return Result.success()
+            }
             syncManager.syncLibrary()
             Timber.d("SyncWorker: Background sync completed successfully")
             Result.success()

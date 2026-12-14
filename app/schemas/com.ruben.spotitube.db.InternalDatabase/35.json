@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 35,
-    "identityHash": "1aee4a13f0a0b1e911f572375a26ed1c",
+    "identityHash": "5c31c910439fd5f1a345d2996679be56",
     "entities": [
       {
         "tableName": "playlist",
@@ -805,11 +805,150 @@
             "createSql": "CREATE INDEX IF NOT EXISTS `index_download_origin_songId` ON `${TABLE_NAME}` (`songId`)"
           }
         ]
+      },
+      {
+        "tableName": "historialsong",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`playedAt` INTEGER NOT NULL, `songId` TEXT NOT NULL, `duration` INTEGER NOT NULL, `playTimeMs` INTEGER NOT NULL, PRIMARY KEY(`playedAt`, `songId`))",
+        "fields": [
+          {
+            "fieldPath": "playedAt",
+            "columnName": "playedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "songId",
+            "columnName": "songId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "duration",
+            "columnName": "duration",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "playTimeMs",
+            "columnName": "playTimeMs",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "playedAt",
+            "songId"
+          ]
+        }
+      },
+      {
+        "tableName": "historialartist",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`playedAt` INTEGER NOT NULL, `artistId` TEXT NOT NULL, `name` TEXT, `thumbnailUrl` TEXT, PRIMARY KEY(`playedAt`, `artistId`))",
+        "fields": [
+          {
+            "fieldPath": "playedAt",
+            "columnName": "playedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "artistId",
+            "columnName": "artistId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "thumbnailUrl",
+            "columnName": "thumbnailUrl",
+            "affinity": "TEXT"
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "playedAt",
+            "artistId"
+          ]
+        }
+      },
+      {
+        "tableName": "historialalbum",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`playedAt` INTEGER NOT NULL, `albumId` TEXT NOT NULL, `artistId` TEXT, `playedsongsJson` TEXT NOT NULL, PRIMARY KEY(`playedAt`, `albumId`))",
+        "fields": [
+          {
+            "fieldPath": "playedAt",
+            "columnName": "playedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "albumId",
+            "columnName": "albumId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "artistId",
+            "columnName": "artistId",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "playedsongsJson",
+            "columnName": "playedsongsJson",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "playedAt",
+            "albumId"
+          ]
+        }
+      },
+      {
+        "tableName": "historialplaylist",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`playedAt` INTEGER NOT NULL, `playlistId` TEXT NOT NULL, `playedsongsJson` TEXT NOT NULL, PRIMARY KEY(`playedAt`, `playlistId`))",
+        "fields": [
+          {
+            "fieldPath": "playedAt",
+            "columnName": "playedAt",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "playlistId",
+            "columnName": "playlistId",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "playedsongsJson",
+            "columnName": "playedsongsJson",
+            "affinity": "TEXT",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "playedAt",
+            "playlistId"
+          ]
+        }
       }
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '1aee4a13f0a0b1e911f572375a26ed1c')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '5c31c910439fd5f1a345d2996679be56')"
     ]
   }
 }

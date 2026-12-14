@@ -5,6 +5,7 @@
  */
 
 package com.ruben.spotitube.ui.screens.artist
+import com.ruben.spotitube.AppTypography
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -128,14 +129,14 @@ fun ArtistItemsScreen(
                         Column {
                             Text(
                                 text = displayTitle,
-                                style = MaterialTheme.typography.titleMedium,
+                                style = AppTypography.titleStyle,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
                             itemsPage?.items?.takeIf { it.isNotEmpty() }?.let { items ->
                                 Text(
                                     text = "${items.size} elementos",
-                                    style = MaterialTheme.typography.bodySmall,
+                                    style = AppTypography.captionStyle,
                                 )
                             }
                         }
@@ -196,7 +197,7 @@ fun ArtistItemsScreen(
                 ) {
                     Text(
                         text = "No hay elementos disponibles",
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = AppTypography.bodyStyle,
                     )
                 }
             } else {

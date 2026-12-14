@@ -7,6 +7,7 @@
 
 
 package com.ruben.spotitube.ui.menu
+import com.ruben.spotitube.AppTypography
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -187,14 +188,14 @@ fun AddToPlaylistDialog(
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = "Add to playlist",
-                                    style = MaterialTheme.typography.titleLarge,
+                                    style = AppTypography.headlineStyle,
                                     fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.onSurface,
                                 )
                                 if (selectedPlaylistIds.isNotEmpty()) {
                                     Text(
                                         text = "${selectedPlaylistIds.size} selected",
-                                        style = MaterialTheme.typography.bodySmall,
+                                        style = AppTypography.captionStyle,
                                         color = MaterialTheme.colorScheme.primary,
                                     )
                                 }
@@ -229,7 +230,7 @@ fun AddToPlaylistDialog(
 
                         Text(
                             text = stringResource(R.string.create_playlist),
-                            style = MaterialTheme.typography.bodyLarge,
+                            style = AppTypography.bodyStyle,
                             fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.onSurface,
                         )
@@ -306,7 +307,7 @@ fun AddToPlaylistDialog(
                         ) {
                             Text(
                                 text = "No playlists yet",
-                                style = MaterialTheme.typography.bodyMedium,
+                                style = AppTypography.bodyStyle,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }

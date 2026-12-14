@@ -413,9 +413,11 @@ val ArmoryAccountEmailKey = stringPreferencesKey("armory_account_email")
 val ArmoryAccountUidKey = stringPreferencesKey("armory_account_uid")
 val ArmorySyncEnabledKey = booleanPreferencesKey("armory_sync_enabled")
 val ArmoryLastSyncKey = longPreferencesKey("armory_last_sync")
+val InitialRestorePendingKey = booleanPreferencesKey("initial_restore_pending")
 
 val UseVisitorDataKey = booleanPreferencesKey("useVisitorData")
 val VisitorDataKey = stringPreferencesKey("visitorData")
+val InnerTubeCookieKey = stringPreferencesKey("innerTubeCookie")
 
 val LanguageCodeToName =
     mapOf(

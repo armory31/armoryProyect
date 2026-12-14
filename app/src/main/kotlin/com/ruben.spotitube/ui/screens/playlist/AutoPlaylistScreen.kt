@@ -7,6 +7,7 @@
 
 
 package com.ruben.spotitube.ui.screens.playlist
+import com.ruben.spotitube.AppTypography
 
 import com.ruben.spotitube.ArmoryColors
 import com.ruben.spotitube.ArmoryArtworkBackdrop
@@ -209,7 +210,7 @@ fun AutoPlaylistScreen(
             content = {
                 Text(
                     text = stringResource(R.string.remove_download_playlist_confirm, playlist),
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = AppTypography.bodyStyle,
                     modifier = Modifier.padding(horizontal = 18.dp),
                 )
             },
@@ -342,7 +343,7 @@ fun AutoPlaylistScreen(
                                                 songs!!.size,
                                                 songs!!.size
                                             ),
-                                            style = MaterialTheme.typography.labelMedium,
+                                            style = AppTypography.labelStyle,
                                             color = ArmoryColors.TextGold,
                                             fontWeight = FontWeight.Bold,
                                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
@@ -356,7 +357,7 @@ fun AutoPlaylistScreen(
                                     ) {
                                         Text(
                                             text = makeTimeString(likeLength * 1000L),
-                                            style = MaterialTheme.typography.labelMedium,
+                                            style = AppTypography.labelStyle,
                                             color = ArmoryColors.TextGold,
                                             fontWeight = FontWeight.Bold,
                                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
@@ -636,7 +637,7 @@ fun AutoPlaylistScreen(
                         val count = wrappedSongs.count { it.isSelected }
                         Text(
                             text = pluralStringResource(R.plurals.n_song, count, count),
-                            style = MaterialTheme.typography.titleLarge,
+                            style = AppTypography.headlineStyle,
                             color = MainHeadingColor
                         )
                     }
@@ -647,11 +648,11 @@ fun AutoPlaylistScreen(
                             placeholder = {
                                 Text(
                                     text = stringResource(R.string.search),
-                                    style = MaterialTheme.typography.titleMedium
+                                    style = AppTypography.titleStyle
                                 )
                             },
                             singleLine = true,
-                            textStyle = MaterialTheme.typography.titleMedium,
+                            textStyle = AppTypography.titleStyle,
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                             colors = TextFieldDefaults.colors(
                                 focusedContainerColor = Color.Transparent,
@@ -668,7 +669,7 @@ fun AutoPlaylistScreen(
                     else -> {
                         Text(
                             text = playlist,
-                            style = MaterialTheme.typography.titleLarge,
+                            style = AppTypography.headlineStyle,
                             color = MainHeadingColor,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis

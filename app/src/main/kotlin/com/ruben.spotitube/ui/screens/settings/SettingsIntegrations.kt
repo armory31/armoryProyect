@@ -5,6 +5,7 @@
  */
 
 package com.ruben.spotitube.ui.screens.settings
+import com.ruben.spotitube.AppTypography
 
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -104,7 +105,7 @@ fun IntegrationPill(
 
             Text(
                 text = action.label,
-                style = MaterialTheme.typography.labelLarge,
+                style = AppTypography.labelStyle,
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,

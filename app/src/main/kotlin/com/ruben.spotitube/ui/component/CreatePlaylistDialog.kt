@@ -6,8 +6,8 @@
 
 package com.ruben.spotitube.ui.component
 
+import timber.log.Timber
 import android.content.Context
-import android.content.Intent
 import android.net.Uri
 import android.provider.OpenableColumns
 import android.widget.Toast
@@ -22,9 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
@@ -36,8 +34,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -47,23 +43,31 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.ruben.spotitube.ui.LocalDatabase
-import com.ruben.spotitube.ui.LocalSyncManager
+import com.ruben.spotitube.AppTypography
 import com.ruben.spotitube.R
 import com.ruben.spotitube.db.MusicDatabase
 import com.ruben.spotitube.db.entities.SavedPlaylistEntity
 import com.ruben.spotitube.innertube.YouTube
 import com.ruben.spotitube.innertube.models.SongItem
+import com.ruben.spotitube.ui.LocalDatabase
+import com.ruben.spotitube.ui.LocalSyncManager
 import com.ruben.spotitube.viewmodels.BackupRestoreViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.apache.commons.lang3.RandomStringUtils
 
+enum class CreatePlaylistMode {
+    COMBINED,
+    CREATE,
+    IMPORT
+}
+
 @Composable
 fun CreatePlaylistDialog(
     onDismiss: () -> Unit,
     initialTextFieldValue: String? = null,
+    mode: CreatePlaylistMode = CreatePlaylistMode.COMBINED,
     onCreated: ((String) -> Unit)? = null,
 ) {
     val syncManager = LocalSyncManager.current
@@ -77,31 +81,88 @@ fun CreatePlaylistDialog(
     var totalCount by remember { mutableIntStateOf(0) }
     var selectedCsvUri by remember { mutableStateOf<Uri?>(null) }
     var textState by remember { mutableStateOf(TextFieldValue(initialTextFieldValue ?: "")) }
-    var waitingForCsv by rememberSaveable { mutableStateOf(false) }
+    var showWebBrowserDialog by rememberSaveable { mutableStateOf(false) }
+
+    val defaultPlaylistCsvName = stringResource(R.string.default_csv_playlist_name)
+    val noSongsFoundMsg = stringResource(R.string.no_songs_found_in_csv)
+    val playlistImportedSuccessMsg = stringResource(R.string.playlist_imported_successfully)
+    val playlistsImportedSuccessFormat = stringResource(R.string.playlists_imported_successfully)
+    val importErrorFormat = stringResource(R.string.import_error)
 
     val csvLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         selectedCsvUri = uri
-        var fileName = "Playlist CSV"
+        var fileName = defaultPlaylistCsvName
         context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
             val nameIndex = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
             if (cursor.moveToFirst() && nameIndex >= 0) {
                 val displayName = cursor.getString(nameIndex)
                 if (!displayName.isNullOrBlank()) {
-                    fileName = displayName.removeSuffix(".csv").removeSuffix(".CSV")
+                    fileName = displayName.replace(Regex("(?i)\\.csv$"), "")
                 }
             }
         }
         textState = TextFieldValue(fileName)
     }
 
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        if (waitingForCsv) {
-            waitingForCsv = false
-            csvLauncher.launch("*/*")
+    fun startImport(uri: Uri, playlistName: String, isTemporaryFile: Boolean) {
+        isImportingCsv = true
+        coroutineScope.launch(Dispatchers.IO) {
+            try {
+                val playlistIds = importCsvPlaylistAndFetchMetadata(
+                    context = context,
+                    uri = uri,
+                    database = database,
+                    viewModel = backupRestoreViewModel,
+                    customName = playlistName,
+                    onProgress = { p, t ->
+                        processedCount = p
+                        totalCount = t
+                    }
+                )
+                withContext(Dispatchers.Main) {
+                    isImportingCsv = false
+                    when {
+                        playlistIds.isEmpty() -> {
+                            Toast.makeText(context, noSongsFoundMsg, Toast.LENGTH_SHORT).show()
+                        }
+                        playlistIds.size == 1 -> {
+                            Toast.makeText(context, playlistImportedSuccessMsg, Toast.LENGTH_SHORT).show()
+                        }
+                        else -> {
+                            Toast.makeText(context, String.format(playlistsImportedSuccessFormat, playlistIds.size), Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                    onDismiss()
+                }
+            } catch (e: Exception) {
+                Timber.e(e, "Error importing CSV playlist")
+                withContext(Dispatchers.Main) {
+                    isImportingCsv = false
+                    Toast.makeText(context, String.format(importErrorFormat, e.message.orEmpty()), Toast.LENGTH_SHORT).show()
+                    onDismiss()
+                }
+            } finally {
+                if (isTemporaryFile) {
+                    runCatching {
+                        if (uri.scheme == "file" && uri.path != null) {
+                            val file = java.io.File(uri.path!!)
+                            if (file.canonicalPath.startsWith(context.cacheDir.canonicalPath)) {
+                                file.delete()
+                            }
+                        }
+                    }
+                }
+            }
         }
+    }
+
+    val okEnabled = when (mode) {
+        CreatePlaylistMode.COMBINED -> textState.text.trim().isNotEmpty()
+        CreatePlaylistMode.CREATE -> textState.text.trim().isNotEmpty()
+        CreatePlaylistMode.IMPORT -> selectedCsvUri != null && textState.text.trim().isNotEmpty()
     }
 
     DefaultDialog(
@@ -110,61 +171,28 @@ fun CreatePlaylistDialog(
         title = {
             Text(
                 text = when {
-                    isImportingCsv -> "Importando Playlist CSV"
-                    selectedCsvUri != null -> "Importar Playlist CSV"
+                    isImportingCsv -> stringResource(R.string.importing_csv_playlist)
+                    mode == CreatePlaylistMode.IMPORT -> stringResource(R.string.import_csv_playlist)
+                    selectedCsvUri != null -> stringResource(R.string.import_csv_playlist)
                     else -> stringResource(R.string.create_playlist)
                 }
             )
         },
         buttons = {
             if (!isImportingCsv) {
-                TextButton(onClick = onDismiss) {
+                TextButton(
+                    onClick = onDismiss,
+                    colors = ArmoryDialogDefaults.textButtonColors,
+                ) {
                     Text(text = stringResource(android.R.string.cancel))
                 }
                 TextButton(
-                    enabled = textState.text.trim().isNotEmpty(),
+                    enabled = okEnabled,
                     onClick = {
                         val playlistName = textState.text.trim()
                         val uri = selectedCsvUri
-                        if (uri != null) {
-                            isImportingCsv = true
-                            coroutineScope.launch(Dispatchers.IO) {
-                                try {
-                                    val playlistIds = importCsvPlaylistAndFetchMetadata(
-                                        context = context,
-                                        uri = uri,
-                                        database = database,
-                                        viewModel = backupRestoreViewModel,
-                                        customName = playlistName,
-                                        onProgress = { p, t ->
-                                            processedCount = p
-                                            totalCount = t
-                                        }
-                                    )
-                                    withContext(Dispatchers.Main) {
-                                        isImportingCsv = false
-                                        when {
-                                            playlistIds.isEmpty() -> {
-                                                Toast.makeText(context, "No se encontraron canciones en el CSV", Toast.LENGTH_SHORT).show()
-                                            }
-                                            playlistIds.size == 1 -> {
-                                                Toast.makeText(context, "Playlist importada correctamente", Toast.LENGTH_SHORT).show()
-                                            }
-                                            else -> {
-                                                Toast.makeText(context, "${playlistIds.size} playlists importadas correctamente", Toast.LENGTH_SHORT).show()
-                                            }
-                                        }
-                                        onDismiss()
-                                    }
-                                } catch (e: Exception) {
-                                    e.printStackTrace()
-                                    withContext(Dispatchers.Main) {
-                                        isImportingCsv = false
-                                        Toast.makeText(context, "Error al importar: ${e.message}", Toast.LENGTH_SHORT).show()
-                                        onDismiss()
-                                    }
-                                }
-                            }
+                        if (mode != CreatePlaylistMode.CREATE && uri != null) {
+                            startImport(uri, playlistName, isTemporaryFile = false)
                         } else {
                             coroutineScope.launch(Dispatchers.IO) {
                                 val browseId: String? = null
@@ -175,7 +203,8 @@ fun CreatePlaylistDialog(
                                 }
                             }
                         }
-                    }
+                    },
+                    colors = ArmoryDialogDefaults.textButtonColors,
                 ) {
                     Text(text = stringResource(android.R.string.ok))
                 }
@@ -195,19 +224,21 @@ fun CreatePlaylistDialog(
                         .fillMaxWidth()
                         .padding(vertical = 16.dp)
                 ) {
-                    CircularProgressIndicator()
+                    CircularProgressIndicator(color = ArmoryDialogDefaults.progressIndicatorColor)
                     Spacer(modifier = Modifier.height(12.dp))
                     if (totalCount > 0) {
                         val percent = ((processedCount.toFloat() / totalCount.toFloat()) * 100).toInt()
                         Text(
-                            text = "Procesando $processedCount de $totalCount canciones ($percent%)",
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold
+                            text = stringResource(R.string.processing_csv_progress, processedCount, totalCount, percent),
+                            style = AppTypography.bodyStyle,
+                            fontWeight = FontWeight.SemiBold,
+                            color = ArmoryDialogDefaults.bodyColor
                         )
                     } else {
                         Text(
-                            text = "Iniciando importación...",
-                            style = MaterialTheme.typography.bodyMedium
+                            text = stringResource(R.string.starting_import),
+                            style = AppTypography.bodyStyle,
+                            color = ArmoryDialogDefaults.bodyColor
                         )
                     }
                 }
@@ -217,33 +248,53 @@ fun CreatePlaylistDialog(
                     onValueChange = { textState = it },
                     placeholder = { Text(text = stringResource(R.string.playlist_name)) },
                     singleLine = true,
-                    colors = OutlinedTextFieldDefaults.colors(),
+                    colors = ArmoryDialogDefaults.textFieldColors,
                     modifier = Modifier.fillMaxWidth()
                 )
-                Spacer(modifier = Modifier.height(12.dp))
-                OutlinedButton(
-                    onClick = { csvLauncher.launch("*/*") },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(painter = painterResource(R.drawable.add), contentDescription = null)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(text = if (selectedCsvUri != null) "CSV Seleccionado (Cambiar)" else "Cargar desde CSV (.csv)")
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                OutlinedButton(
-                    onClick = {
-                        waitingForCsv = true
-                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.tunemymusic.com"))
-                        runCatching { context.startActivity(intent) }
-                    },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(painter = painterResource(R.drawable.link), contentDescription = null)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(text = stringResource(R.string.import_from_web))
+                if (mode != CreatePlaylistMode.CREATE) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    OutlinedButton(
+                        onClick = { csvLauncher.launch("*/*") },
+                        colors = ArmoryDialogDefaults.outlinedButtonColors,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(painter = painterResource(R.drawable.add), contentDescription = null)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = if (selectedCsvUri != null) {
+                                stringResource(R.string.csv_selected_change)
+                            } else {
+                                stringResource(R.string.load_from_csv)
+                            }
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    OutlinedButton(
+                        onClick = { showWebBrowserDialog = true },
+                        colors = ArmoryDialogDefaults.outlinedButtonColors,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(painter = painterResource(R.drawable.link), contentDescription = null)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(text = stringResource(R.string.import_from_web))
+                    }
                 }
             }
         }
+    }
+
+    if (showWebBrowserDialog) {
+        WebImportDialog(
+            initialUrl = "https://www.tunemymusic.com",
+            onDismiss = { showWebBrowserDialog = false },
+            onCsvCaptured = { uri, fileName ->
+                showWebBrowserDialog = false
+                val cleanName = fileName.replace(Regex("(?i)\\.csv$"), "").ifBlank { defaultPlaylistCsvName }
+                selectedCsvUri = uri
+                textState = TextFieldValue(cleanName)
+                startImport(uri, cleanName, isTemporaryFile = true)
+            }
+        )
     }
 }
 
@@ -252,7 +303,7 @@ suspend fun importCsvPlaylistAndFetchMetadata(
     uri: Uri,
     database: MusicDatabase,
     viewModel: BackupRestoreViewModel,
-    customName: String = "Playlist CSV",
+    customName: String = "",
     onProgress: ((processed: Int, total: Int) -> Unit)? = null
 ): List<String> {
     val csvResult = viewModel.importPlaylistFromCsv(context, uri)
@@ -266,8 +317,10 @@ suspend fun importCsvPlaylistAndFetchMetadata(
     val songIdCache = mutableMapOf<String, String>()
     var processedCount = 0
 
+    val fallbackName = context.getString(R.string.default_csv_playlist_name)
+
     for (group in groups) {
-        val playlistName = group.name?.takeIf { it.isNotBlank() } ?: customName.ifBlank { "Playlist CSV" }
+        val playlistName = group.name?.takeIf { it.isNotBlank() } ?: customName.ifBlank { fallbackName }
         val playlistId = SavedPlaylistEntity.generatePlaylistId()
         database.insertSavedPlaylist(
             SavedPlaylistEntity(

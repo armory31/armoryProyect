@@ -7,6 +7,7 @@
 
 
 package com.ruben.spotitube.ui.component
+import com.ruben.spotitube.AppTypography
 
 import android.widget.Toast
 import androidx.annotation.DrawableRes
@@ -165,7 +166,7 @@ inline fun ListItem(
         Column(Modifier.weight(1f).padding(horizontal = 6.dp)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleMedium,
+                style = AppTypography.titleStyle,
                 maxLines = 1, overflow = TextOverflow.Ellipsis
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -193,7 +194,7 @@ fun ListItem(
     subtitle = {
         badges()
         if (!subtitle.isNullOrEmpty()) {
-            Text(text = subtitle, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(text = subtitle, style = AppTypography.bodyStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     },
     thumbnailContent = thumbnailContent,
@@ -325,13 +326,13 @@ fun LibraryPlaylistFeatureCard(
             ) {
                 Text(
                     text = playlist.playlist.name,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = AppTypography.titleStyle,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = subtitleText,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = AppTypography.bodyStyle,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -404,13 +405,13 @@ fun LibraryAlbumSpotlightCard(
             ) {
                 Text(
                     text = album.album.title,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = AppTypography.titleStyle,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = AppTypography.bodyStyle,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -458,13 +459,13 @@ fun LibraryArtistSpotlightCard(
             ) {
                 Text(
                     text = artist.artist.name,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = AppTypography.titleStyle,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     text = pluralStringResource(R.plurals.n_song, artist.songCount, artist.songCount),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = AppTypography.bodyStyle,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -543,14 +544,14 @@ fun LibraryPinnedCollectionTile(
 
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.labelLarge,
+                    style = AppTypography.labelStyle,
                     maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth()
                 )
                 if (!subtitle.isNullOrBlank()) {
                     Text(
                         text = subtitle,
-                        style = MaterialTheme.typography.bodySmall,
+                        style = AppTypography.captionStyle,
                         maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -574,7 +575,7 @@ fun GridItem(
     title = {
         Text(
             text = title,
-            style = MaterialTheme.typography.titleMedium,
+            style = AppTypography.titleStyle,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = TextAlign.Start,
@@ -584,7 +585,7 @@ fun GridItem(
     subtitle = {
         Text(
             text = subtitle,
-            style = MaterialTheme.typography.bodyMedium,
+            style = AppTypography.bodyStyle,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -692,7 +693,7 @@ fun SongGridItem(
     title = {
         Text(
             text = song.song.title,
-            style = MaterialTheme.typography.titleMedium,
+            style = AppTypography.titleStyle,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.basicMarquee().fillMaxWidth()
@@ -704,7 +705,7 @@ fun SongGridItem(
                 song.artists.joinToString { it.name },
                 makeTimeString(song.song.duration * 1000L)
             ),
-            style = MaterialTheme.typography.bodyMedium,
+            style = AppTypography.bodyStyle,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
@@ -864,7 +865,7 @@ fun AlbumGridItem(
     title = {
         Text(
             text = album.album.title,
-            style = MaterialTheme.typography.titleMedium,
+            style = AppTypography.titleStyle,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.fillMaxWidth()
@@ -876,7 +877,7 @@ fun AlbumGridItem(
         if (subtitleText.isNotBlank()) {
             Text(
                 text = subtitleText,
-                style = MaterialTheme.typography.bodyMedium,
+                style = AppTypography.bodyStyle,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
@@ -1046,7 +1047,7 @@ fun OverlayPlaylistListItem(
                     Text(
                         text = playlist.playlist.name,
                         color = MaterialTheme.colorScheme.onSurface,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = AppTypography.titleStyle,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -1060,7 +1061,7 @@ fun OverlayPlaylistListItem(
                     }
                     Text(
                         text = subtitle,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = AppTypography.bodyStyle,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
@@ -1104,7 +1105,7 @@ fun PlaylistGridItem(
     title = {
         Text(
             text = playlist.playlist.name,
-            style = MaterialTheme.typography.titleMedium,
+            style = AppTypography.titleStyle,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.fillMaxWidth()
@@ -1130,7 +1131,7 @@ fun PlaylistGridItem(
         }
         Text(
             text = subtitle,
-            style = MaterialTheme.typography.bodyMedium,
+            style = AppTypography.bodyStyle,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
@@ -1328,7 +1329,7 @@ fun YouTubeGridItem(
     title = {
         Text(
             text = item.title,
-            style = MaterialTheme.typography.titleMedium,
+            style = AppTypography.titleStyle,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             textAlign = if (item is ArtistItem) TextAlign.Center else TextAlign.Start,
@@ -1345,7 +1346,7 @@ fun YouTubeGridItem(
         if (subtitle != null) {
             Text(
                 text = subtitle,
-                style = MaterialTheme.typography.bodyMedium,
+                style = AppTypography.bodyStyle,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -1560,7 +1561,7 @@ fun ItemThumbnail(
             ) {
                 Text(
                     text = albumIndex.toString(),
-                    style = MaterialTheme.typography.labelLarge,
+                    style = AppTypography.labelStyle,
                     color = ArmoryColors.TextGold,
                     fontWeight = FontWeight.Bold
                 )
@@ -1976,7 +1977,7 @@ private fun RowScope.ArmorySubscribedPill() {
             Spacer(modifier = Modifier.width(4.dp))
             Text(
                 text = stringResource(R.string.subscribed),
-                style = MaterialTheme.typography.labelLarge,
+                style = AppTypography.labelStyle,
                 fontSize = 11.sp,
                 lineHeight = 14.sp,
                 maxLines = 1,

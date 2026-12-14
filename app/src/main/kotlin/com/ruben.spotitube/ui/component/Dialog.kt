@@ -4,15 +4,14 @@
  * Licensed Under GPL-3.0 | see git history for contributors
  */
 
-
-
 package com.ruben.spotitube.ui.component
 
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,33 +24,21 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -72,116 +59,22 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import coil3.compose.AsyncImage
+import androidx.core.net.toUri
 import androidx.navigation.NavController
+import coil3.compose.AsyncImage
+import com.ruben.spotitube.AppTypography
 import com.ruben.spotitube.R
 import com.ruben.spotitube.ui.screens.settings.AccountSettings
 import kotlinx.coroutines.delay
-import androidx.core.net.toUri
 import kotlin.time.Duration.Companion.milliseconds
-
-@Composable
-fun DefaultDialog(
-    onDismiss: () -> Unit,
-    modifier: Modifier = Modifier,
-    icon: (@Composable () -> Unit)? = null,
-    title: (@Composable () -> Unit)? = null,
-    buttons: (@Composable RowScope.() -> Unit)? = null,
-    horizontalAlignment: Alignment.Horizontal = Alignment.CenterHorizontally,
-    contentScrollable: Boolean = false,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
-    ) {
-        BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(24.dp)
-                .imePadding()
-                .navigationBarsPadding(),
-            contentAlignment = Alignment.Center,
-        ) {
-            Surface(
-                modifier = Modifier.heightIn(max = maxHeight),
-                shape = AlertDialogDefaults.shape,
-                color = AlertDialogDefaults.containerColor,
-                tonalElevation = AlertDialogDefaults.TonalElevation,
-            ) {
-                Column(
-                    modifier = modifier.padding(24.dp),
-                ) {
-                    val bodyModifier =
-                        if (contentScrollable) {
-                            Modifier
-                                .weight(1f, fill = false)
-                                .verticalScroll(rememberScrollState())
-                        } else {
-                            Modifier
-                        }
-
-                    Column(
-                        horizontalAlignment = horizontalAlignment,
-                        modifier = bodyModifier,
-                    ) {
-                        if (icon != null) {
-                            CompositionLocalProvider(LocalContentColor provides AlertDialogDefaults.iconContentColor) {
-                                Box(
-                                    Modifier.align(Alignment.CenterHorizontally)
-                                ) {
-                                    icon()
-                                }
-                            }
-
-                            Spacer(Modifier.height(16.dp))
-                        }
-                        if (title != null) {
-                            CompositionLocalProvider(LocalContentColor provides AlertDialogDefaults.titleContentColor) {
-                                ProvideTextStyle(MaterialTheme.typography.headlineSmall) {
-                                    Box(
-                                        Modifier.align(if (icon == null) Alignment.Start else Alignment.CenterHorizontally)
-                                    ) {
-                                        title()
-                                    }
-                                }
-                            }
-
-                            Spacer(Modifier.height(16.dp))
-                        }
-
-                        content()
-                    }
-
-                    if (buttons != null) {
-                        Spacer(Modifier.height(24.dp))
-
-                        Row(
-                            modifier = Modifier.align(Alignment.End)
-                        ) {
-                            CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.primary) {
-                                ProvideTextStyle(
-                                    value = MaterialTheme.typography.labelLarge
-                                ) {
-                                    buttons()
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
 
 @Composable
 fun AccountSettingsDialog(
     navController: NavController,
     onDismiss: () -> Unit,
-    latestVersionName: String
+    latestVersionName: String,
 ) {
     Dialog(
         onDismissRequest = onDismiss,
@@ -204,11 +97,11 @@ fun AccountSettingsDialog(
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 72.dp, start = 16.dp, end = 16.dp)
-                    .clip(RoundedCornerShape(28.dp)),
-                shape = MaterialTheme.shapes.large,
-                color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 8.dp
+                    .padding(ArmoryDialogDefaults.accountSettingsPadding)
+                    .clip(ArmoryDialogDefaults.accountSettingsShape),
+                shape = ArmoryDialogDefaults.accountSettingsShape,
+                color = ArmoryDialogDefaults.accountSettingsContainerColor,
+                tonalElevation = ArmoryDialogDefaults.accountSettingsTonalElevation,
             ) {
                 AccountSettings(
                     navController = navController,
@@ -228,69 +121,68 @@ fun ActionPromptDialog(
     onConfirm: () -> Unit,
     onReset: (() -> Unit)? = null,
     onCancel: (() -> Unit)? = null,
-    content: @Composable ColumnScope.() -> Unit = {}
+    content: @Composable ColumnScope.() -> Unit = {},
 ) {
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
-    ) {
-        Surface(
-            modifier = Modifier.padding(24.dp),
-            shape = AlertDialogDefaults.shape,
-            color = AlertDialogDefaults.containerColor,
-            tonalElevation = AlertDialogDefaults.TonalElevation,
-        ) {
-            Column(
-                modifier = Modifier.padding(24.dp)
-            ) {
-                Column(modifier = Modifier.padding(12.dp)) {
-                    // title
-                    if (titleBar != null) {
-                        Row {
-                            titleBar()
-                        }
-                    } else if (title != null) {
-                        Text(
-                            text = title,
-                            overflow = TextOverflow.Ellipsis,
-                            maxLines = 1,
-                            style = MaterialTheme.typography.headlineSmall,
-                        )
-                        Spacer(Modifier.height(16.dp))
-                    }
-
-                    content() // body
-                }
-
-                Row(
-                    horizontalArrangement = Arrangement.End,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    if (onReset != null) {
-                        Row(modifier = Modifier.weight(1f)) {
-                            TextButton(
-                                onClick = { onReset() },
-                            ) {
-                                Text(stringResource(R.string.reset))
-                            }
-                        }
-                    }
-
-                    if (onCancel != null) {
-                        TextButton(
-                            onClick = { onCancel() }
-                        ) {
-                            Text(stringResource(android.R.string.cancel))
-                        }
-                    }
-
+    DefaultDialog(
+        onDismiss = onDismiss,
+        horizontalAlignment = Alignment.Start,
+        buttonsFillWidth = true,
+        buttonsArrangement = Arrangement.End,
+        buttons = {
+            if (onReset != null) {
+                Row(modifier = Modifier.weight(1f)) {
                     TextButton(
-                        onClick = { onConfirm() }
+                        onClick = { onReset() },
+                        colors = ArmoryDialogDefaults.textButtonColors,
                     ) {
-                        Text(stringResource(android.R.string.ok))
+                        Text(
+                            text = stringResource(R.string.reset),
+                            color = ArmoryDialogDefaults.cancelButtonColor,
+                        )
                     }
                 }
             }
+
+            if (onCancel != null) {
+                TextButton(
+                    onClick = { onCancel() },
+                    colors = ArmoryDialogDefaults.textButtonColors,
+                ) {
+                    Text(
+                        text = stringResource(android.R.string.cancel),
+                        color = ArmoryDialogDefaults.cancelButtonColor,
+                    )
+                }
+            }
+
+            TextButton(
+                onClick = { onConfirm() },
+                colors = ArmoryDialogDefaults.textButtonColors,
+            ) {
+                Text(
+                    text = stringResource(android.R.string.ok),
+                    color = ArmoryDialogDefaults.confirmButtonColor,
+                )
+            }
+        }
+    ) {
+        Column(modifier = Modifier.padding(ArmoryDialogDefaults.actionPromptInnerPadding)) {
+            if (titleBar != null) {
+                Row {
+                    titleBar()
+                }
+            } else if (title != null) {
+                Text(
+                    text = title,
+                    overflow = TextOverflow.Ellipsis,
+                    maxLines = 1,
+                    style = AppTypography.sectionStyle,
+                    color = ArmoryDialogDefaults.titleColor,
+                )
+                Spacer(Modifier.height(ArmoryDialogDefaults.titleContentSpacerHeight))
+            }
+
+            content()
         }
     }
 }
@@ -301,23 +193,13 @@ fun ListDialog(
     modifier: Modifier = Modifier,
     content: LazyListScope.() -> Unit,
 ) {
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false),
+    DefaultDialog(
+        onDismiss = onDismiss,
+        modifier = modifier,
+        contentPadding = ArmoryDialogDefaults.listDialogPadding,
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Surface(
-            modifier = Modifier.padding(24.dp),
-            shape = AlertDialogDefaults.shape,
-            color = AlertDialogDefaults.containerColor,
-            tonalElevation = AlertDialogDefaults.TonalElevation,
-        ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = modifier.padding(vertical = 24.dp),
-            ) {
-                LazyColumn(content = content)
-            }
-        }
+        LazyColumn(content = content)
     }
 }
 
@@ -326,18 +208,19 @@ fun InfoLabel(
     text: String
 ) = Row(
     verticalAlignment = Alignment.CenterVertically,
-    modifier = Modifier.padding(horizontal = 8.dp)
+    modifier = Modifier.padding(ArmoryDialogDefaults.infoLabelPadding)
 ) {
     Icon(
         painter = painterResource(id = R.drawable.info),
         contentDescription = null,
-        tint = MaterialTheme.colorScheme.secondary,
-        modifier = Modifier.padding(4.dp)
+        tint = ArmoryDialogDefaults.infoIconTint,
+        modifier = Modifier.padding(ArmoryDialogDefaults.infoIconPadding)
     )
     Text(
         text = text,
-        style = MaterialTheme.typography.bodySmall,
-        modifier = Modifier.padding(horizontal = 4.dp)
+        style = AppTypography.captionStyle,
+        color = ArmoryDialogDefaults.secondaryTextColor,
+        modifier = Modifier.padding(ArmoryDialogDefaults.infoTextPadding)
     )
 }
 
@@ -380,7 +263,10 @@ fun TextFieldDialog(
         title = title,
         contentScrollable = true,
         buttons = {
-            TextButton(onClick = onDismiss) {
+            TextButton(
+                onClick = onDismiss,
+                colors = ArmoryDialogDefaults.textButtonColors,
+            ) {
                 Text(text = stringResource(android.R.string.cancel))
             }
 
@@ -397,6 +283,7 @@ fun TextFieldDialog(
                     }
                     onDismiss()
                 },
+                colors = ArmoryDialogDefaults.textButtonColors,
             ) {
                 Text(text = stringResource(android.R.string.ok))
             }
@@ -411,7 +298,7 @@ fun TextFieldDialog(
                         placeholder = { Text(label) },
                         singleLine = singleLine,
                         maxLines = maxLines,
-                        colors = OutlinedTextFieldDefaults.colors(),
+                        colors = ArmoryDialogDefaults.textFieldColors,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                         keyboardActions = KeyboardActions(
                             onDone = {
@@ -423,7 +310,7 @@ fun TextFieldDialog(
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(bottom = 12.dp)
+                            .padding(ArmoryDialogDefaults.textFieldPaddingBottom)
                             .then(if (index == 0) Modifier.focusRequester(focusRequester) else Modifier)
                     )
                 }
@@ -434,7 +321,7 @@ fun TextFieldDialog(
                     placeholder = placeholder,
                     singleLine = singleLine,
                     maxLines = maxLines,
-                    colors = OutlinedTextFieldDefaults.colors(),
+                    colors = ArmoryDialogDefaults.textFieldColors,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(
                         onDone = {
@@ -514,7 +401,10 @@ fun EditPlaylistDialog(
         title = { Text(text = stringResource(R.string.edit_playlist)) },
         contentScrollable = true,
         buttons = {
-            TextButton(onClick = onDismiss) {
+            TextButton(
+                onClick = onDismiss,
+                colors = ArmoryDialogDefaults.textButtonColors,
+            ) {
                 Text(text = stringResource(android.R.string.cancel))
             }
             TextButton(
@@ -524,17 +414,18 @@ fun EditPlaylistDialog(
                     onSave(nameField.text.trim(), thumbnailUrl?.takeUnless { it.isBlank() })
                     onDismiss()
                 },
+                colors = ArmoryDialogDefaults.textButtonColors,
             ) {
                 Text(text = stringResource(R.string.save))
             }
         },
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            BoxWithConstraints(modifier = Modifier.size(140.dp)) {
+            BoxWithConstraints(modifier = Modifier.size(ArmoryDialogDefaults.editPlaylistCoverSize)) {
                 val thumbnailSize = maxWidth
-                val badgeSize = (thumbnailSize * 0.34f).coerceIn(36.dp, 48.dp)
-                val badgePadding = (thumbnailSize * 0.06f).coerceIn(4.dp, 10.dp)
-                val iconSize = (badgeSize * 0.46f).coerceIn(18.dp, 24.dp)
+                val badgeSize = (thumbnailSize * ArmoryDialogDefaults.editBadgeSizeRatio).coerceIn(ArmoryDialogDefaults.editBadgeSizeMin, ArmoryDialogDefaults.editBadgeSizeMax)
+                val badgePadding = (thumbnailSize * ArmoryDialogDefaults.editBadgePaddingRatio).coerceIn(ArmoryDialogDefaults.editBadgePaddingMin, ArmoryDialogDefaults.editBadgePaddingMax)
+                val iconSize = (badgeSize * ArmoryDialogDefaults.editBadgeIconSizeRatio).coerceIn(ArmoryDialogDefaults.editBadgeIconSizeMin, ArmoryDialogDefaults.editBadgeIconSizeMax)
 
                 PlaylistThumbnail(
                     thumbnails = previewThumbnails,
@@ -547,19 +438,19 @@ fun EditPlaylistDialog(
                             Icon(
                                 painter = painterResource(R.drawable.queue_music),
                                 contentDescription = null,
-                                tint = LocalContentColor.current.copy(alpha = 0.8f),
+                                tint = LocalContentColor.current.copy(alpha = ArmoryDialogDefaults.editPlaylistPlaceholderIconAlpha),
                                 modifier = Modifier.size(thumbnailSize / 2),
                             )
                         }
                     },
-                    shape = RoundedCornerShape(16.dp),
+                    shape = ArmoryDialogDefaults.editPlaylistCoverShape,
                 )
 
                 Surface(
                     onClick = { pickCoverLauncher.launch(arrayOf("image/*")) },
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceVariant,
-                    shadowElevation = 6.dp,
+                    shape = ArmoryDialogDefaults.editBadgeShape,
+                    color = ArmoryDialogDefaults.editBadgeContainerColor,
+                    shadowElevation = ArmoryDialogDefaults.editBadgeElevation,
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .padding(badgePadding)
@@ -569,14 +460,14 @@ fun EditPlaylistDialog(
                         Icon(
                             painter = painterResource(R.drawable.edit),
                             contentDescription = stringResource(R.string.change_playlist_cover),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            tint = ArmoryDialogDefaults.editBadgeIconTint,
                             modifier = Modifier.size(iconSize),
                         )
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(ArmoryDialogDefaults.titleContentSpacerHeight))
 
             val songCovers = remember(fallbackThumbnails) {
                 fallbackThumbnails.distinct()
@@ -584,29 +475,29 @@ fun EditPlaylistDialog(
             if (songCovers.isNotEmpty()) {
                 Text(
                     text = stringResource(R.string.choose_song_cover),
-                    style = MaterialTheme.typography.titleSmall,
+                    style = AppTypography.labelStyle,
                     modifier = Modifier
                         .align(Alignment.Start)
-                        .padding(bottom = 8.dp)
+                        .padding(ArmoryDialogDefaults.editPlaylistLabelBottomPadding)
                 )
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(ArmoryDialogDefaults.buttonSpacing)
                 ) {
                     songCovers.forEach { coverUrl ->
-                        val shape = RoundedCornerShape(8.dp)
+                        val shape = ArmoryDialogDefaults.editPlaylistSongCoverShape
                         Box(
                             modifier = Modifier
-                                .size(64.dp)
+                                .size(ArmoryDialogDefaults.editPlaylistSongCoverSize)
                                 .clip(shape)
                                 .border(
-                                    width = if (thumbnailUrl == coverUrl) 2.dp else 1.dp,
+                                    width = if (thumbnailUrl == coverUrl) ArmoryDialogDefaults.selectedBorderWidth else ArmoryDialogDefaults.unselectedBorderWidth,
                                     color = if (thumbnailUrl == coverUrl) {
-                                        MaterialTheme.colorScheme.primary
+                                        ArmoryDialogDefaults.selectedBorderColor
                                     } else {
-                                        MaterialTheme.colorScheme.outlineVariant
+                                        ArmoryDialogDefaults.unselectedBorderColor
                                     },
                                     shape = shape
                                 )
@@ -626,7 +517,7 @@ fun EditPlaylistDialog(
                         }
                     }
                 }
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(ArmoryDialogDefaults.titleContentSpacerHeight))
             }
 
             if (!thumbnailUrl.isNullOrBlank()) {
@@ -635,11 +526,12 @@ fun EditPlaylistDialog(
                         releasePersistablePermissionIfPossible(thumbnailUrl)
                         thumbnailUrl = null
                     },
+                    colors = ArmoryDialogDefaults.buttonColors,
                 ) {
                     Text(text = stringResource(R.string.remove_playlist_cover))
                 }
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(ArmoryDialogDefaults.titleContentSpacerHeight))
             }
 
             TextField(
@@ -647,7 +539,7 @@ fun EditPlaylistDialog(
                 onValueChange = { nameField = it },
                 placeholder = { Text(text = stringResource(R.string.playlist_name)) },
                 singleLine = true,
-                colors = OutlinedTextFieldDefaults.colors(),
+                colors = ArmoryDialogDefaults.textFieldColors,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(
                     onDone = {

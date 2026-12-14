@@ -7,6 +7,7 @@
 
 
 package com.ruben.spotitube.ui.menu
+import com.ruben.spotitube.AppTypography
 
 import android.annotation.SuppressLint
 import android.app.SearchManager
@@ -254,7 +255,7 @@ fun LyricsMenu(
 
                         Text(
                             text = displayLyrics,
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = AppTypography.bodyStyle,
                             maxLines = if (index == expandedItemIndex) Int.MAX_VALUE else 2,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(bottom = 4.dp),
@@ -265,7 +266,7 @@ fun LyricsMenu(
                         ) {
                             Text(
                                 text = result.providerName,
-                                style = MaterialTheme.typography.labelMedium,
+                                style = AppTypography.labelStyle,
                                 color = MaterialTheme.colorScheme.secondary,
                                 maxLines = 1,
                             )

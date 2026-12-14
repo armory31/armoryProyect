@@ -7,6 +7,7 @@
 
 
 package com.ruben.spotitube.ui.menu
+import com.ruben.spotitube.AppTypography
 
 import android.annotation.SuppressLint
 import android.content.res.Configuration
@@ -118,7 +119,7 @@ fun SelectionSongMenu(
             content = {
                 Text(
                     text = stringResource(R.string.remove_download_playlist_confirm, "selection"),
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = AppTypography.bodyStyle,
                     modifier = Modifier.padding(horizontal = 18.dp),
                 )
             },
@@ -461,7 +462,7 @@ fun SelectionMediaMetadataMenu(
             content = {
                 Text(
                     text = stringResource(R.string.remove_download_playlist_confirm, "selection"),
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = AppTypography.bodyStyle,
                     modifier = Modifier.padding(horizontal = 18.dp),
                 )
             },

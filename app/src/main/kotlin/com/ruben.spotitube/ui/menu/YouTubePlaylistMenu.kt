@@ -7,7 +7,9 @@
 
 
 package com.ruben.spotitube.ui.menu
+import com.ruben.spotitube.AppTypography
 
+import timber.log.Timber
 import android.annotation.SuppressLint
 import android.content.res.Configuration
 import android.widget.Toast
@@ -228,7 +230,7 @@ fun YouTubePlaylistMenu(
                         R.string.remove_download_playlist_confirm,
                         playlist.title
                     ),
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = AppTypography.bodyStyle,
                     modifier = Modifier.padding(horizontal = 18.dp)
                 )
             },
@@ -616,7 +618,7 @@ fun YouTubePlaylistMenu(
                                                 }
                                             }
                                         } catch (e: Exception) {
-                                            e.printStackTrace()
+                                            Timber.e(e, "Error syncing playlist")
                                             withContext(Dispatchers.Main) {
                                                 val errorMsg = context.getString(R.string.import_failed) + ": ${e.message ?: "Unknown error"}"
                                                 snackbarHostState?.showSnackbar(errorMsg)

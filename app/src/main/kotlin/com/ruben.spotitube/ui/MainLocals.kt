@@ -21,3 +21,5 @@ val LocalSyncManager =
 val LocalLibraryStateHolder =
     staticCompositionLocalOf<LibraryStateHolder> { error("No LibraryStateHolder provided") }
 val LocalSyncUtils = staticCompositionLocalOf<SyncUtils> { error("No SyncUtils provided") }
+val LocalRestoreCoordinator =
+    staticCompositionLocalOf<com.ruben.spotitube.sync.RestoreCoordinator> { error("No RestoreCoordinator provided") }

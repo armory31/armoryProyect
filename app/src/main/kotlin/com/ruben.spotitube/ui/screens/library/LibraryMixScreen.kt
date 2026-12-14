@@ -53,6 +53,8 @@ import com.ruben.spotitube.ui.LocalDatabase
 import com.ruben.spotitube.ui.LocalPlayerAwareWindowInsets
 import com.ruben.spotitube.ui.LocalPlayerConnection
 import com.ruben.spotitube.R
+import com.ruben.spotitube.constants.MaxSongCacheSizeKey
+import com.ruben.spotitube.constants.PauseListenHistoryKey
 import com.ruben.spotitube.constants.MixSortDescendingKey
 import com.ruben.spotitube.constants.MixSortType
 import com.ruben.spotitube.constants.MixSortTypeKey
@@ -151,6 +153,11 @@ fun LibraryMixScreen(
     val (showDownloaded) = rememberPreference(ShowDownloadedPlaylistKey, true)
     val (showTop) = rememberPreference(ShowTopPlaylistKey, true)
     val (showCached) = rememberPreference(ShowCachedPlaylistKey, true)
+    val (maxSongCacheSize) = rememberPreference(MaxSongCacheSizeKey, 1024)
+    val (pauseListenHistory) = rememberPreference(PauseListenHistoryKey, false)
+
+    val showCachedEffective = showCached && maxSongCacheSize != 0
+    val showTopEffective = showTop && !pauseListenHistory
 
     val albums by viewModel.albums.collectAsStateWithLifecycle()
     val artists by viewModel.artists.collectAsStateWithLifecycle()
@@ -209,7 +216,7 @@ fun LibraryMixScreen(
                 ),
             )
         }
-        if (showCached) {
+        if (showCachedEffective) {
             add(
                 LibraryShortcutItem(
                     id = "cached",
@@ -220,7 +227,7 @@ fun LibraryMixScreen(
                 ),
             )
         }
-        if (showTop) {
+        if (showTopEffective) {
             add(
                 LibraryShortcutItem(
                     id = "top",

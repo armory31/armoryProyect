@@ -7,6 +7,7 @@
 
 
 package com.ruben.spotitube.ui.component
+import com.ruben.spotitube.AppTypography
 
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -118,14 +119,14 @@ fun PreferenceEntry(
                 verticalArrangement = Arrangement.Center,
                 modifier = Modifier.weight(1f),
             ) {
-                ProvideTextStyle(MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Medium)) {
+                ProvideTextStyle(AppTypography.bodyStyle.copy(fontWeight = FontWeight.Medium)) {
                     title()
                 }
                 if (description != null) {
                     Spacer(Modifier.height(2.dp))
                     Text(
                         text = description,
-                        style = MaterialTheme.typography.bodySmall,
+                        style = AppTypography.captionStyle,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -196,7 +197,7 @@ fun <T> ListPreference(
 
                     Text(
                         text = valueText(value),
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = AppTypography.bodyStyle,
                         modifier = Modifier.padding(start = 16.dp),
                     )
                 }
@@ -339,7 +340,7 @@ fun SliderPreference(
                         text = stringResource(R.string.history_duration),
                         overflow = TextOverflow.Ellipsis,
                         maxLines = 1,
-                        style = MaterialTheme.typography.headlineSmall,
+                        style = AppTypography.sectionStyle,
                     )
                 }
             },
@@ -363,7 +364,7 @@ fun SliderPreference(
                             sliderValue.roundToInt(),
                             sliderValue.roundToInt()
                         ),
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = AppTypography.bodyStyle,
                     )
 
                     Spacer(Modifier.height(16.dp))
@@ -415,7 +416,7 @@ fun CrossfadeSliderPreference(
                         text = stringResource(R.string.audio_crossfade_dialog_title),
                         overflow = TextOverflow.Ellipsis,
                         maxLines = 1,
-                        style = MaterialTheme.typography.headlineSmall,
+                        style = AppTypography.sectionStyle,
                     )
                 }
             },
@@ -447,14 +448,14 @@ fun CrossfadeSliderPreference(
                                 rounded
                             )
                         },
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = AppTypography.bodyStyle,
                     )
 
                     Spacer(Modifier.height(12.dp))
 
                     Text(
                         text = stringResource(R.string.audio_crossfade_description),
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = AppTypography.bodyStyle,
                         color = MaterialTheme.colorScheme.secondary,
                     )
 
@@ -538,7 +539,7 @@ fun NumberPickerPreference(
                     val rounded = sliderValue.roundToInt().coerceIn(minValue, maxValue)
                     Text(
                         text = valueText(rounded),
-                        style = MaterialTheme.typography.bodyLarge,
+                        style = AppTypography.bodyStyle,
                     )
 
                     Spacer(Modifier.height(16.dp))
@@ -575,7 +576,7 @@ fun PreferenceGroup(
         if (title != null) {
             Text(
                 text = title.uppercase(),
-                style = MaterialTheme.typography.labelSmall,
+                style = AppTypography.captionStyle,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
@@ -612,7 +613,7 @@ fun PreferenceGroupTitle(
 ) {
     Text(
         text = title.uppercase(),
-        style = MaterialTheme.typography.labelLarge,
+        style = AppTypography.labelStyle,
         color = MaterialTheme.colorScheme.primary,
         modifier = modifier.padding(horizontal = 20.dp, vertical = 10.dp),
     )

@@ -183,7 +183,7 @@ fun MoodAndGenresButton(
     ) {
         Text(
             text = title,
-            style = AppTypography.titleMedium.copy(
+            style = AppTypography.titleStyle.copy(
                 fontWeight = FontWeight.Bold
             ),
             color = ArmoryColors.TextGold,

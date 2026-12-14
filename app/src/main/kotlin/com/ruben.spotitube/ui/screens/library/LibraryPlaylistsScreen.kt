@@ -5,6 +5,7 @@
  */
 
 package com.ruben.spotitube.ui.screens.library
+import com.ruben.spotitube.AppTypography
 
 import android.net.Uri
 import com.ruben.spotitube.ArmoryGradients
@@ -60,12 +61,16 @@ import com.ruben.spotitube.ArmoryFilterChip
 import com.ruben.spotitube.ui.LocalDatabase
 import com.ruben.spotitube.ui.LocalPlayerAwareWindowInsets
 import com.ruben.spotitube.R
+import com.ruben.spotitube.constants.MaxSongCacheSizeKey
+import com.ruben.spotitube.constants.PauseListenHistoryKey
 import com.ruben.spotitube.constants.PlaylistSortDescendingKey
 import com.ruben.spotitube.constants.PlaylistSortType
 import com.ruben.spotitube.constants.PlaylistSortTypeKey
 import com.ruben.spotitube.constants.PlaylistTagsFilterKey
 import com.ruben.spotitube.constants.ShowCachedPlaylistKey
 import com.ruben.spotitube.constants.ShowSavedPlaylistKey
+import com.ruben.spotitube.constants.ShowTopPlaylistKey
+import com.ruben.spotitube.constants.TopSize
 import com.ruben.spotitube.constants.AlbumSortType
 import com.ruben.spotitube.constants.AlbumSortTypeKey
 import com.ruben.spotitube.constants.ArtistSortType
@@ -192,18 +197,35 @@ fun LibraryPlaylistsScreen(
     var showDownloadedOrigins by rememberSaveable(key = "showDownloadedOrigins_${filterType.name}") {
         mutableStateOf(false)
     }
-    var showPlaylistAddMenu by rememberSaveable { mutableStateOf(false) }
+    var showSavedPlaylistAddMenu by rememberSaveable { mutableStateOf(false) }
+    var showCreatePlaylistDialog by rememberSaveable { mutableStateOf(false) }
     var showImportPlaylistDialog by rememberSaveable { mutableStateOf(false) }
+    var showDownloadedPlaylistMenu by rememberSaveable { mutableStateOf(false) }
+    var showDownloadedAlbumMenu by rememberSaveable { mutableStateOf(false) }
+    var showLocalPlaylistDownloadPicker by rememberSaveable { mutableStateOf(false) }
+    var showLocalAlbumDownloadPicker by rememberSaveable { mutableStateOf(false) }
 
-    if (showPlaylistAddMenu) {
-        ListDialog(onDismiss = { showPlaylistAddMenu = false }) {
+    if (showSavedPlaylistAddMenu) {
+        ListDialog(onDismiss = { showSavedPlaylistAddMenu = false }) {
             item {
                 Text(
-                    text = "Buscar playlist",
+                    text = stringResource(R.string.create_playlist),
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable {
-                            showPlaylistAddMenu = false
+                            showSavedPlaylistAddMenu = false
+                            showCreatePlaylistDialog = true
+                        }
+                        .padding(horizontal = 24.dp, vertical = 16.dp),
+                )
+            }
+            item {
+                Text(
+                    text = stringResource(R.string.search_playlist),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            showSavedPlaylistAddMenu = false
                             navController.navigate("library_search/PLAYLISTS")
                         }
                         .padding(horizontal = 24.dp, vertical = 16.dp),
@@ -211,11 +233,11 @@ fun LibraryPlaylistsScreen(
             }
             item {
                 Text(
-                    text = "Importar playlist",
+                    text = stringResource(R.string.import_playlist),
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable {
-                            showPlaylistAddMenu = false
+                            showSavedPlaylistAddMenu = false
                             showImportPlaylistDialog = true
                         }
                         .padding(horizontal = 24.dp, vertical = 16.dp),
@@ -224,15 +246,96 @@ fun LibraryPlaylistsScreen(
         }
     }
 
+    if (showCreatePlaylistDialog) {
+        CreatePlaylistDialog(
+            mode = com.ruben.spotitube.ui.component.CreatePlaylistMode.CREATE,
+            onDismiss = { showCreatePlaylistDialog = false },
+        )
+    }
+
     if (showImportPlaylistDialog) {
         CreatePlaylistDialog(
+            mode = com.ruben.spotitube.ui.component.CreatePlaylistMode.IMPORT,
             onDismiss = { showImportPlaylistDialog = false },
+        )
+    }
+
+    if (showDownloadedPlaylistMenu) {
+        ListDialog(onDismiss = { showDownloadedPlaylistMenu = false }) {
+            item {
+                Text(
+                    text = stringResource(R.string.download_online),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            showDownloadedPlaylistMenu = false
+                            navController.navigate("library_search/PLAYLISTS?download=true")
+                        }
+                        .padding(horizontal = 24.dp, vertical = 16.dp),
+                )
+            }
+            item {
+                Text(
+                    text = stringResource(R.string.download_local),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            showDownloadedPlaylistMenu = false
+                            showLocalPlaylistDownloadPicker = true
+                        }
+                        .padding(horizontal = 24.dp, vertical = 16.dp),
+                )
+            }
+        }
+    }
+
+    if (showDownloadedAlbumMenu) {
+        ListDialog(onDismiss = { showDownloadedAlbumMenu = false }) {
+            item {
+                Text(
+                    text = stringResource(R.string.download_online),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            showDownloadedAlbumMenu = false
+                            navController.navigate("library_search/ALBUMS?download=true")
+                        }
+                        .padding(horizontal = 24.dp, vertical = 16.dp),
+                )
+            }
+            item {
+                Text(
+                    text = stringResource(R.string.download_local),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            showDownloadedAlbumMenu = false
+                            showLocalAlbumDownloadPicker = true
+                        }
+                        .padding(horizontal = 24.dp, vertical = 16.dp),
+                )
+            }
+        }
+    }
+
+    if (showLocalPlaylistDownloadPicker) {
+        LocalPlaylistDownloadPickerDialog(
+            playlists = playlists,
+            onDismiss = { showLocalPlaylistDownloadPicker = false }
+        )
+    }
+
+    if (showLocalAlbumDownloadPicker) {
+        LocalAlbumDownloadPickerDialog(
+            albums = albums,
+            onDismiss = { showLocalAlbumDownloadPicker = false }
         )
     }
 
     val savedTitle = stringResource(R.string.liked)
     val downloadedTitle = stringResource(R.string.offline)
     val cachedTitle = stringResource(R.string.cached_playlist)
+    val topTitle = stringResource(R.string.my_top_50)
 
     val savedPlaylist = remember(savedTitle) {
         Playlist(
@@ -255,9 +358,23 @@ fun LibraryPlaylistsScreen(
             songThumbnails = emptyList(),
         )
     }
+    val topPlaylist = remember(topTitle) {
+        Playlist(
+            playlist = PlaylistEntity(id = "AUTO_TOP_PLAYLISTS", name = topTitle, isEditable = false),
+            songCount = 0,
+            songThumbnails = emptyList(),
+        )
+    }
 
     val (showLiked) = rememberPreference(ShowSavedPlaylistKey, true)
     val (showCached) = rememberPreference(ShowCachedPlaylistKey, true)
+    val (showTop) = rememberPreference(ShowTopPlaylistKey, true)
+    val (maxSongCacheSize) = rememberPreference(MaxSongCacheSizeKey, 1024)
+    val (pauseListenHistory) = rememberPreference(PauseListenHistoryKey, false)
+    val (topSize) = rememberPreference(TopSize, "50")
+
+    val showCachedEffective = showCached && maxSongCacheSize != 0
+    val showTopEffective = showTop && !pauseListenHistory
 
     val shortcuts = buildList {
         if (showLiked) {
@@ -280,7 +397,7 @@ fun LibraryPlaylistsScreen(
                 accentColor = ArmoryColors.Silver2,
             ),
         )
-        if (showCached) {
+        if (showCachedEffective) {
             add(
                 LibraryShortcutItem(
                     id = "cached",
@@ -288,6 +405,17 @@ fun LibraryPlaylistsScreen(
                     iconRes = R.drawable.cached,
                     route = "cache_playlist/cached",
                     accentColor = ArmoryColors.Gold2,
+                ),
+            )
+        }
+        if (showTopEffective) {
+            add(
+                LibraryShortcutItem(
+                    id = "top",
+                    title = topPlaylist.playlist.name,
+                    iconRes = R.drawable.trending_up,
+                    route = "top_playlist/$topSize",
+                    accentColor = ArmoryColors.Gold1,
                 ),
             )
         }
@@ -437,7 +565,7 @@ fun LibraryPlaylistsScreen(
                 ) {
                     Text(
                         text = "Canciones",
-                        style = MaterialTheme.typography.labelLarge,
+                        style = AppTypography.labelStyle,
                         color = ArmoryColors.AbsoluteBlack,
                     )
                 }
@@ -482,10 +610,18 @@ fun LibraryPlaylistsScreen(
                         onToggle = { showDownloadedOrigins = !showDownloadedOrigins },
                         button1IconRes = R.drawable.add,
                         onButton1Click = {
-                            if (filterType == LibraryFilter.PLAYLISTS) {
-                                showPlaylistAddMenu = true
+                            if (!showDownloadedOrigins) {
+                                if (filterType == LibraryFilter.PLAYLISTS) {
+                                    showSavedPlaylistAddMenu = true
+                                } else {
+                                    navController.navigate("library_search/ALBUMS")
+                                }
                             } else {
-                                navController.navigate("library_search/ALBUMS")
+                                if (filterType == LibraryFilter.PLAYLISTS) {
+                                    showDownloadedPlaylistMenu = true
+                                } else {
+                                    showDownloadedAlbumMenu = true
+                                }
                             }
                         },
                         button2IconRes = btn2Icon,
@@ -627,7 +763,7 @@ fun LibraryPlaylistsScreen(
                     item(key = "downloaded_empty_${filterType.name}") {
                         Text(
                             text = "Sin descargas",
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = AppTypography.bodyStyle,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                         )
@@ -667,7 +803,7 @@ private fun LibraryFilterChipsRow(
                 label = {
                     Text(
                         label,
-                        style = MaterialTheme.typography.labelLarge.copy(
+                        style = AppTypography.labelStyle.copy(
                             color = if (selectedFilter == filter) ArmoryColors.AbsoluteBlack else ArmoryColors.Gold0
                         )
                     )
@@ -711,7 +847,7 @@ private fun SectionPanelRow(
             ) {
                 Text(
                     text = title.uppercase(),
-                    style = MaterialTheme.typography.labelLarge.copy(
+                    style = AppTypography.labelStyle.copy(
                         color = ArmoryColors.AbsoluteBlack,
                         letterSpacing = 1.sp,
                     ),
@@ -802,13 +938,13 @@ private fun DownloadedOriginListItem(
         ) {
             Text(
                 text = row.originTitle.takeUnless { it.isNullOrEmpty() } ?: "Sin título",
-                style = MaterialTheme.typography.titleMedium,
+                style = AppTypography.titleStyle,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
                 text = pluralStringResource(R.plurals.n_song, row.songCount, row.songCount),
-                style = MaterialTheme.typography.bodyMedium,
+                style = AppTypography.bodyStyle,
             )
         }
     }
@@ -847,8 +983,8 @@ private fun PlaylistHeaderSplitRow(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(title.uppercase(), style = MaterialTheme.typography.titleMedium.copy(color = ArmoryColors.AbsoluteBlack, letterSpacing = 1.sp))
-                Text(summary, style = MaterialTheme.typography.labelMedium.copy(color = ArmoryColors.AbsoluteBlack))
+                Text(title.uppercase(), style = AppTypography.titleStyle.copy(color = ArmoryColors.AbsoluteBlack, letterSpacing = 1.sp))
+                Text(summary, style = AppTypography.labelStyle.copy(color = ArmoryColors.AbsoluteBlack))
             }
         }
 

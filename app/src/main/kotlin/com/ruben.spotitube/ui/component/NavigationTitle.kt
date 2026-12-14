@@ -1,4 +1,5 @@
 package com.ruben.spotitube.ui.component
+import com.ruben.spotitube.AppTypography
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -45,11 +46,11 @@ fun NavigationTitle(
 
         Column(verticalArrangement = Arrangement.Center, modifier = Modifier.weight(1f)) {
             label?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(it, style = AppTypography.captionStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            Text(title, style = MaterialTheme.typography.headlineMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, style = AppTypography.sectionStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
             subtitle?.let {
-                Text(it, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(it, style = AppTypography.bodyStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
 

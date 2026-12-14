@@ -7,6 +7,7 @@
 
 
 package com.ruben.spotitube.ui.screens
+import com.ruben.spotitube.AppTypography
 
 import android.annotation.SuppressLint
 import android.net.Uri
@@ -75,8 +76,11 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
@@ -236,14 +240,14 @@ fun QuickPicksSection(
             ) {
                 Text(
                     text = song.song.title,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = AppTypography.titleStyle,
                     color = Color.White,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
                     text = song.artists.joinToString { it.name },
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = AppTypography.bodyStyle,
                     color = Color.White.copy(alpha = 0.7f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
@@ -429,7 +433,7 @@ fun SpeedDialSection(
                     ) {
                         Text(
                             text = item.title,
-                            style = MaterialTheme.typography.titleMedium,
+                            style = AppTypography.titleStyle,
                             color = Color.White,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -448,7 +452,7 @@ fun SpeedDialSection(
                         if (subtitleText.isNotEmpty()) {
                             Text(
                                 text = subtitleText,
-                                style = MaterialTheme.typography.bodySmall,
+                                style = AppTypography.captionStyle,
                                 color = Color.White.copy(alpha = 0.75f),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
@@ -519,8 +523,8 @@ fun KeepListeningSection(
 ) {
     val rows = if (keepListening.size > 6) 2 else 1
     val gridHeight = (GridThumbnailHeight + with(LocalDensity.current) {
-        MaterialTheme.typography.bodyLarge.lineHeight.toDp() * 2 +
-                MaterialTheme.typography.bodyMedium.lineHeight.toDp() * 2
+        AppTypography.bodyStyle.lineHeight.toDp() * 2 +
+                AppTypography.bodyStyle.lineHeight.toDp() * 2
     }) * rows
 
     LazyHorizontalGrid(
@@ -635,7 +639,7 @@ fun ContinueListeningSection(
                 ) {
                     Text(
                         text = entry.title,
-                        style = MaterialTheme.typography.titleMedium,
+                        style = AppTypography.titleStyle,
                         color = Color.White,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -644,7 +648,7 @@ fun ContinueListeningSection(
                     val n = entry.items.size
                     Text(
                         text = pluralStringResource(R.plurals.n_song, n, n),
-                        style = MaterialTheme.typography.bodySmall,
+                        style = AppTypography.captionStyle,
                         color = Color.White.copy(alpha = 0.75f),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -764,6 +768,9 @@ fun SimilarRecommendationsSection(
     metadataMap: Map<String, ItemMetadata> = emptyMap(),
     modifier: Modifier = Modifier
 ) {
+    val cal = remember { java.util.Calendar.getInstance() }
+    val currentMonthIndex = remember { cal.get(java.util.Calendar.YEAR) * 12 + cal.get(java.util.Calendar.MONTH) }
+
     LazyRow(
         contentPadding = WindowInsets.systemBars
             .only(WindowInsetsSides.Horizontal)
@@ -775,6 +782,7 @@ fun SimilarRecommendationsSection(
             key = { it.id },
             contentType = { "recommendation_card" }
         ) { item ->
+            val isNewRelease = (item as? AlbumItem)?.monthIndex == currentMonthIndex
             YouTubeGridItemWrapper(
                 item = item,
                 mediaMetadata = mediaMetadata,
@@ -784,7 +792,8 @@ fun SimilarRecommendationsSection(
                 menuState = menuState,
                 haptic = haptic,
                 scope = scope,
-                metadata = metadataMap[item.id]
+                metadata = metadataMap[item.id],
+                isNewRelease = isNewRelease,
             )
         }
     }
@@ -834,58 +843,94 @@ private fun YouTubeGridItemWrapper(
     haptic: HapticFeedback,
     scope: CoroutineScope,
     metadata: ItemMetadata? = null,
+    isNewRelease: Boolean = false,
     modifier: Modifier = Modifier
 ) {
-    YouTubeGridItem(
-        item = item,
-        showReleaseMonth = true,
-        isActive = item.id in listOf(mediaMetadata?.album?.id, mediaMetadata?.id),
-        isPlaying = isPlaying,
-        coroutineScope = scope,
-        thumbnailRatio = 1f,
-        metadata = metadata,
-        modifier = modifier.combinedClickable(
-            onClick = {
-                when (item) {
-                    is SongItem -> playerConnection.playQueue(
-                        YouTubeQueue(
-                            item.endpoint ?: WatchEndpoint(videoId = item.id),
-                            item.toMediaMetadata()
+    Box(
+        modifier = modifier
+            .then(
+                if (isNewRelease) {
+                    Modifier
+                        .border(
+                            width = 2.dp,
+                            brush = com.ruben.spotitube.ArmoryGradients.MetallicGold,
+                            shape = RoundedCornerShape(12.dp)
                         )
-                    )
-                    is AlbumItem -> navController.navigate("album/${item.id}")
-                    is ArtistItem -> navController.navigate("artist/${item.id}")
-                    is PlaylistItem -> navController.navigate("online_playlist/${item.id}")
-                }
-            },
-            onLongClick = {
-                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                menuState.show {
+                        .padding(2.dp)
+                } else Modifier
+            )
+    ) {
+        YouTubeGridItem(
+            item = item,
+            showReleaseMonth = true,
+            isActive = item.id in listOf(mediaMetadata?.album?.id, mediaMetadata?.id),
+            isPlaying = isPlaying,
+            coroutineScope = scope,
+            thumbnailRatio = 1f,
+            metadata = metadata,
+            modifier = Modifier.combinedClickable(
+                onClick = {
                     when (item) {
-                        is SongItem -> YouTubeSongMenu(
-                            song = item,
-                            navController = navController,
-                            onDismiss = menuState::dismiss
+                        is SongItem -> playerConnection.playQueue(
+                            YouTubeQueue(
+                                item.endpoint ?: WatchEndpoint(videoId = item.id),
+                                item.toMediaMetadata()
+                            )
                         )
-                        is AlbumItem -> YouTubeAlbumMenu(
-                            albumItem = item,
-                            navController = navController,
-                            onDismiss = menuState::dismiss
-                        )
-                        is ArtistItem -> YouTubeArtistMenu(
-                            artist = item,
-                            onDismiss = menuState::dismiss
-                        )
-                        is PlaylistItem -> YouTubePlaylistMenu(
-                            playlist = item,
-                            coroutineScope = scope,
-                            onDismiss = menuState::dismiss
-                        )
+                        is AlbumItem -> navController.navigate("album/${item.id}")
+                        is ArtistItem -> navController.navigate("artist/${item.id}")
+                        is PlaylistItem -> navController.navigate("online_playlist/${item.id}")
+                    }
+                },
+                onLongClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    menuState.show {
+                        when (item) {
+                            is SongItem -> YouTubeSongMenu(
+                                song = item,
+                                navController = navController,
+                                onDismiss = menuState::dismiss
+                            )
+                            is AlbumItem -> YouTubeAlbumMenu(
+                                albumItem = item,
+                                navController = navController,
+                                onDismiss = menuState::dismiss
+                            )
+                            is ArtistItem -> YouTubeArtistMenu(
+                                artist = item,
+                                onDismiss = menuState::dismiss
+                            )
+                            is PlaylistItem -> YouTubePlaylistMenu(
+                                playlist = item,
+                                coroutineScope = scope,
+                                onDismiss = menuState::dismiss
+                            )
+                        }
                     }
                 }
-            }
+            )
         )
-    )
+        if (isNewRelease) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(4.dp)
+                    .background(
+                        brush = com.ruben.spotitube.ArmoryGradients.MetallicGold,
+                        shape = RoundedCornerShape(8.dp)
+                    )
+                    .padding(horizontal = 8.dp, vertical = 3.dp)
+            ) {
+                Text(
+                    text = "+ Nuevo",
+                    color = com.ruben.spotitube.ArmoryColors.AbsoluteBlack,
+                    fontFamily = com.ruben.spotitube.GlobalFont,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 11.sp
+                )
+            }
+        }
+    }
 }
 
 /**

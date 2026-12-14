@@ -7,6 +7,7 @@
 
 
 package com.ruben.spotitube.ui.menu
+import com.ruben.spotitube.AppTypography
 
 import android.content.Intent
 import android.content.res.Configuration
@@ -200,7 +201,7 @@ fun PlaylistMenu(
                         R.string.remove_download_playlist_confirm,
                         playlist.playlist.name
                     ),
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = AppTypography.bodyStyle,
                     modifier = Modifier.padding(horizontal = 18.dp),
                 )
             },
@@ -252,7 +253,7 @@ fun PlaylistMenu(
             content = {
                 Text(
                     text = stringResource(R.string.delete_playlist_confirm, playlist.playlist.name),
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = AppTypography.bodyStyle,
                     modifier = Modifier.padding(horizontal = 18.dp)
                 )
             },

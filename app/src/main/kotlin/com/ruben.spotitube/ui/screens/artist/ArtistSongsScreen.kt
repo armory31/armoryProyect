@@ -7,6 +7,7 @@
 
 
 package com.ruben.spotitube.ui.screens.artist
+import com.ruben.spotitube.AppTypography
 
 import android.annotation.SuppressLint
 import androidx.compose.foundation.combinedClickable
@@ -118,7 +119,7 @@ fun ArtistSongsScreen(
 
                     Text(
                         text = pluralStringResource(R.plurals.n_song, songs.size, songs.size),
-                        style = MaterialTheme.typography.titleSmall,
+                        style = AppTypography.labelStyle,
                     )
                 }
             }

@@ -457,7 +457,7 @@ object TTMLParser {
                 }
             }
         } catch (e: Exception) {
-            e.printStackTrace()
+            BetterLyrics.logger?.invoke("Error parsing TTML: ${e.message}")
             return emptyList()
         }
         

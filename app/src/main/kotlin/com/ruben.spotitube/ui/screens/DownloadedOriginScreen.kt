@@ -1,4 +1,5 @@
 package com.ruben.spotitube.ui.screens
+import com.ruben.spotitube.AppTypography
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -105,7 +106,7 @@ fun DownloadedOriginScreen(
 
                         Text(
                             text = title,
-                            style = MaterialTheme.typography.headlineSmall,
+                            style = AppTypography.sectionStyle,
                             fontWeight = FontWeight.Bold,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
@@ -115,7 +116,7 @@ fun DownloadedOriginScreen(
 
                         Text(
                             text = pluralStringResource(R.plurals.n_song, songs.size, songs.size),
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = AppTypography.bodyStyle,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
 

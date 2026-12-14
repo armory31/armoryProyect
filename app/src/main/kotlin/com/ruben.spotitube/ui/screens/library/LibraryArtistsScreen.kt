@@ -5,6 +5,7 @@
  */
 
 package com.ruben.spotitube.ui.screens.library
+import com.ruben.spotitube.AppTypography
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -128,7 +129,7 @@ fun LibraryArtistsScreen(
             artists.let { artistsList ->
                 Text(
                     text = pluralStringResource(R.plurals.n_artist, artistsList.size, artistsList.size).uppercase(),
-                    style = MaterialTheme.typography.labelSmall,
+                    style = AppTypography.captionStyle,
                     color = ArmoryColors.Silver3,
                     letterSpacing = 1.sp
                 )

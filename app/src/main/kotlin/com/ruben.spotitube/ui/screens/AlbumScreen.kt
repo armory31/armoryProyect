@@ -7,7 +7,9 @@
 
 
 package com.ruben.spotitube.ui.screens
+import com.ruben.spotitube.AppTypography
 
+import timber.log.Timber
 import com.ruben.spotitube.ArmoryColors
 import com.ruben.spotitube.ArmoryArtworkBackdrop
 import com.ruben.spotitube.ArmoryGradients
@@ -203,7 +205,7 @@ suspend fun downloadAlbumCover(
 
         true
     } catch (e: Exception) {
-        e.printStackTrace()
+        Timber.e(e, "Error saving album image")
         false
     }
 }
@@ -224,7 +226,7 @@ private fun QualitySelectionDialog(
         title = {
             Text(
                 text = "Selecciona la calidad",
-                style = MaterialTheme.typography.headlineSmall
+                style = AppTypography.sectionStyle
             )
         },
         text = {
@@ -255,12 +257,12 @@ private fun QualitySelectionDialog(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Baja (512x512)",
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = AppTypography.bodyStyle,
                             fontWeight = FontWeight.Medium
                         )
                         Text(
                             text = "~50 KB",
-                            style = MaterialTheme.typography.bodySmall,
+                            style = AppTypography.captionStyle,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -287,12 +289,12 @@ private fun QualitySelectionDialog(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Media (768x768)",
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = AppTypography.bodyStyle,
                             fontWeight = FontWeight.Medium
                         )
                         Text(
                             text = "~100 KB",
-                            style = MaterialTheme.typography.bodySmall,
+                            style = AppTypography.captionStyle,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -319,12 +321,12 @@ private fun QualitySelectionDialog(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = "Alta (1024x1024)",
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = AppTypography.bodyStyle,
                             fontWeight = FontWeight.Medium
                         )
                         Text(
                             text = "~200 KB",
-                            style = MaterialTheme.typography.bodySmall,
+                            style = AppTypography.captionStyle,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -559,7 +561,7 @@ fun AlbumScreen(
                         Text(
                             text = buildAnnotatedString {
                                 withStyle(
-                                    style = MaterialTheme.typography.titleMedium.copy(
+                                    style = AppTypography.titleStyle.copy(
                                         fontWeight = FontWeight.Normal,
                                         color = ArtistNameColor
                                     ).toSpanStyle()
@@ -1013,13 +1015,13 @@ fun AlbumScreen(
                             ) {
                                 Text(
                                     text = stringResource(R.string.empty_album),
-                                    style = MaterialTheme.typography.titleLarge,
+                                    style = AppTypography.headlineStyle,
                                     textAlign = TextAlign.Center
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Text(
                                     text = stringResource(R.string.empty_album_desc),
-                                    style = MaterialTheme.typography.bodyMedium,
+                                    style = AppTypography.bodyStyle,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     textAlign = TextAlign.Center
                                 )
@@ -1038,14 +1040,14 @@ fun AlbumScreen(
                             ) {
                                 Text(
                                     text = if (state.isNotFound) stringResource(R.string.album_not_found) else stringResource(R.string.error_unknown),
-                                    style = MaterialTheme.typography.titleLarge,
+                                    style = AppTypography.headlineStyle,
                                     color = if (state.isNotFound) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error,
                                     textAlign = TextAlign.Center
                                 )
                                 Spacer(modifier = Modifier.height(8.dp))
                                 Text(
                                     text = if (state.isNotFound) stringResource(R.string.album_not_found_desc) else stringResource(R.string.error_unknown),
-                                    style = MaterialTheme.typography.bodyMedium,
+                                    style = AppTypography.bodyStyle,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     textAlign = TextAlign.Center
                                 )
@@ -1066,7 +1068,7 @@ fun AlbumScreen(
                     val count = wrappedSongs.count { it.isSelected }
                     Text(
                         text = pluralStringResource(R.plurals.n_song, count, count),
-                        style = MaterialTheme.typography.titleLarge,
+                        style = AppTypography.headlineStyle,
                         color = MainHeadingColor
                     )
                 } else if (isSearching) {
@@ -1076,11 +1078,11 @@ fun AlbumScreen(
                         placeholder = {
                             Text(
                                 text = stringResource(R.string.search),
-                                style = MaterialTheme.typography.titleMedium
+                                style = AppTypography.titleStyle
                             )
                         },
                         singleLine = true,
-                        textStyle = MaterialTheme.typography.titleMedium,
+                        textStyle = AppTypography.titleStyle,
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                         colors = TextFieldDefaults.colors(
                             focusedContainerColor = Color.Transparent,
@@ -1096,7 +1098,7 @@ fun AlbumScreen(
                 } else {
                     Text(
                         text = albumWithSongs?.album?.title.orEmpty(),
-                        style = MaterialTheme.typography.titleLarge,
+                        style = AppTypography.headlineStyle,
                         color = MainHeadingColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -1219,7 +1221,7 @@ private fun MetadataChip(
             )
             Text(
                 text = text,
-                style = MaterialTheme.typography.labelMedium,
+                style = AppTypography.labelStyle,
                 color = textColor ?: MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1
             )

@@ -8,6 +8,7 @@
 
 package com.ruben.spotitube.ui.menu
 
+import timber.log.Timber
 import android.annotation.SuppressLint
 import android.widget.Toast
 import androidx.compose.foundation.layout.Column
@@ -184,7 +185,7 @@ fun ImportPlaylistDialog(
                             onDismiss()
                         }
                     } catch (e: Exception) {
-                        e.printStackTrace()
+                        Timber.e(e, "Error importing playlist")
                         showMessage(context.getString(R.string.import_failed) + ": ${e.message ?: "Unknown error"}")
                         withContext(Dispatchers.Main) {
                             resetState()
@@ -276,7 +277,7 @@ fun ImportPlaylistDialog(
                                     onDismiss()
                                 }
                             } catch (e: Exception) {
-                                e.printStackTrace()
+                                Timber.e(e, "Error updating playlist")
                                 showMessage(context.getString(R.string.import_failed) + ": ${e.message ?: "Unknown error"}")
                                 withContext(Dispatchers.Main) {
                                     resetState()
@@ -341,7 +342,7 @@ fun ImportPlaylistDialog(
                                     onDismiss()
                                 }
                             } catch (e: Exception) {
-                                e.printStackTrace()
+                                Timber.e(e, "Error importing playlist")
                                 showMessage(context.getString(R.string.import_failed) + ": ${e.message ?: "Unknown error"}")
                                 withContext(Dispatchers.Main) {
                                     resetState()

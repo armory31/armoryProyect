@@ -18,18 +18,6 @@ data class UserLibraryDto(
     @get:PropertyName("playlists") @set:PropertyName("playlists") 
     var playlists: List<PlaylistDto> = emptyList(),
 
-    @get:PropertyName("historySongs") @set:PropertyName("historySongs")
-    var historySongs: List<HistorySongDto> = emptyList(),
-
-    @get:PropertyName("historyArtists") @set:PropertyName("historyArtists")
-    var historyArtists: List<HistoryArtistDto> = emptyList(),
-
-    @get:PropertyName("historyAlbums") @set:PropertyName("historyAlbums")
-    var historyAlbums: List<HistoryAlbumDto> = emptyList(),
-
-    @get:PropertyName("historyPlaylists") @set:PropertyName("historyPlaylists")
-    var historyPlaylists: List<HistoryPlaylistDto> = emptyList(),
-    
     @get:PropertyName("metadata") @set:PropertyName("metadata") 
     var metadata: SyncMetadataDto = SyncMetadataDto()
 )
@@ -95,42 +83,11 @@ data class SyncMetadataDto(
     val version: Int = 1
 )
 
-data class HistorySongDto(
-    val songId: String = "",
-    val duration: Int = 0,
-    val playedAt: Long = 0L,
-    val playTimeMs: Long = 0L
-)
-
-data class HistoryArtistDto(
-    val artistId: String = "",
-    val name: String? = null,
-    val thumbnailUrl: String? = null,
-    val playedAt: Long = 0L
-)
-
-data class HistoryAlbumDto(
-    val albumId: String = "",
-    val artistId: String? = null,
-    val playedsongsJson: String = "[]",
-    val playedAt: Long = 0L
-)
-
-data class HistoryPlaylistDto(
-    val playlistId: String = "",
-    val playedsongsJson: String = "[]",
-    val playedAt: Long = 0L
-)
-
 data class SavedAndHistoryPayloadDto(
     val savedSongs: List<FavoriteSongDto> = emptyList(),
     val savedArtists: List<FavoriteArtistDto> = emptyList(),
     val savedAlbums: List<FavoriteAlbumDto> = emptyList(),
     val savedPlaylists: List<PlaylistDto> = emptyList(),
-    val historySongs: List<HistorySongDto> = emptyList(),
-    val historyArtists: List<HistoryArtistDto> = emptyList(),
-    val historyAlbums: List<HistoryAlbumDto> = emptyList(),
-    val historyPlaylists: List<HistoryPlaylistDto> = emptyList(),
     val metadata: SyncMetadataDto = SyncMetadataDto()
 )
 

@@ -25,9 +25,12 @@ import com.ruben.spotitube.utils.get
 import com.ruben.spotitube.utils.reportException
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -79,6 +82,8 @@ constructor(
 
     val content: StateFlow<NewReleaseUiState> = _uiState.asStateFlow()
 
+    private var loadJob: Job? = null
+
     init {
         viewModelScope.launch(Dispatchers.IO) {
             context.dataStore.data
@@ -104,8 +109,11 @@ constructor(
     }
 
     private fun load() {
-        viewModelScope.launch(Dispatchers.IO) {
-            _uiState.update { NewReleaseUiState.Loading }
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch(Dispatchers.IO) {
+            if (_uiState.value !is NewReleaseUiState.Success) {
+                _uiState.update { NewReleaseUiState.Loading }
+            }
             try {
                 val currentGroups = _groups.value
                 if (currentGroups.isEmpty()) {
@@ -115,77 +123,91 @@ constructor(
 
                 val artistRanking = getArtistRanking()
                 val favouriteArtistIds = artistRanking.favourites
-                val allArtistRank = artistRanking.all
+                val artistToRankMap = artistRanking.all.entries.associate { (rank, artistId) -> artistId to rank }
                 val hideVideo = context.dataStore.get(HideVideoKey, false)
 
                 val semaphore = Semaphore(3)
-                val sections = mutableListOf<NewReleaseGroupSection>()
-                var anySuccessfulCall = false
 
-                currentGroups.forEach { group ->
-                    val deferreds = group.codes.map { code ->
+                data class GroupResult(
+                    val section: NewReleaseGroupSection,
+                    val hasNetworkResponses: Boolean,
+                )
+
+                val groupResults = coroutineScope {
+                    currentGroups.map { group ->
                         async {
-                            semaphore.withPermit {
-                                runCatching {
-                                    YouTube.newReleasesCategorized(gl = code).getOrNull()
-                                }.getOrNull()
+                            val deferreds = group.codes.map { code ->
+                                async {
+                                    semaphore.withPermit {
+                                        runCatching {
+                                            YouTube.newReleasesCategorized(gl = code).getOrNull()
+                                        }.getOrNull()
+                                    }
+                                }
                             }
+                            val responses = deferreds.awaitAll().filterNotNull()
+
+                            val mergedAlbums = sortByArtistRelevance(
+                                responses.flatMap { it.albums }.distinctBy { it.id },
+                                favouriteArtistIds,
+                                artistToRankMap
+                            ).filterVideo(hideVideo)
+
+                            val mergedSingles = sortByArtistRelevance(
+                                responses.flatMap { it.singles }.distinctBy { it.id },
+                                favouriteArtistIds,
+                                artistToRankMap
+                            ).filterVideo(hideVideo)
+
+                            val mergedEps = sortByArtistRelevance(
+                                responses.flatMap { it.eps }.distinctBy { it.id },
+                                favouriteArtistIds,
+                                artistToRankMap
+                            ).filterVideo(hideVideo)
+
+                            val groupSection = NewReleaseGroupSection(
+                                group = group,
+                                albums = mergedAlbums,
+                                singles = mergedSingles,
+                                eps = mergedEps,
+                            )
+
+                            GroupResult(
+                                section = groupSection,
+                                hasNetworkResponses = responses.isNotEmpty(),
+                            )
                         }
-                    }
-                    val responses = deferreds.awaitAll().filterNotNull()
-                    if (responses.isNotEmpty()) {
-                        anySuccessfulCall = true
-                    }
-
-                    val mergedAlbums = sortByArtistRelevance(
-                        responses.flatMap { it.albums }.distinctBy { it.id },
-                        favouriteArtistIds,
-                        allArtistRank
-                    ).filterVideo(hideVideo)
-
-                    val mergedSingles = sortByArtistRelevance(
-                        responses.flatMap { it.singles }.distinctBy { it.id },
-                        favouriteArtistIds,
-                        allArtistRank
-                    ).filterVideo(hideVideo)
-
-                    val mergedEps = sortByArtistRelevance(
-                        responses.flatMap { it.eps }.distinctBy { it.id },
-                        favouriteArtistIds,
-                        allArtistRank
-                    ).filterVideo(hideVideo)
-
-                    val groupSection = NewReleaseGroupSection(
-                        group = group,
-                        albums = mergedAlbums,
-                        singles = mergedSingles,
-                        eps = mergedEps,
-                    )
-
-                    if (!groupSection.isEmpty) {
-                        sections.add(groupSection)
-                        _uiState.update {
-                            NewReleaseUiState.Success(NewReleaseContent(ArrayList(sections)))
-                        }
-                    }
+                    }.awaitAll()
                 }
 
-                if (sections.isEmpty()) {
+                val anySuccessfulCall = groupResults.any { it.hasNetworkResponses }
+                val nonEmptySections = groupResults.map { it.section }.filter { !it.isEmpty }
+
+                if (nonEmptySections.isNotEmpty()) {
                     _uiState.update {
-                        if (!anySuccessfulCall) {
-                            NewReleaseUiState.Error("Error al cargar novedades", null)
-                        } else {
-                            NewReleaseUiState.Empty
+                        NewReleaseUiState.Success(NewReleaseContent(nonEmptySections))
+                    }
+                } else {
+                    if (_uiState.value !is NewReleaseUiState.Success) {
+                        _uiState.update {
+                            if (!anySuccessfulCall) {
+                                NewReleaseUiState.Error("Error al cargar novedades", null)
+                            } else {
+                                NewReleaseUiState.Empty
+                            }
                         }
                     }
                 }
             } catch (t: Throwable) {
+                if (t is CancellationException) throw t
                 reportException(t)
-                _uiState.update {
-                    NewReleaseUiState.Error(
-                        message = t.message ?: "Unknown error",
-                        throwable = t
-                    )
+                if (_uiState.value !is NewReleaseUiState.Success) {
+                    _uiState.update {
+                        NewReleaseUiState.Error(
+                            message = t.message ?: "Unknown error",
+                            throwable = t
+                        )
+                    }
                 }
             }
         }
@@ -217,7 +239,7 @@ constructor(
     private fun sortByArtistRelevance(
         albums: List<AlbumItem>,
         favouriteArtistIds: Set<String>,
-        allArtistRank: Map<Int, String>,
+        artistToRankMap: Map<String, Int>,
     ): List<AlbumItem> {
         return albums.sortedWith(
             compareBy<AlbumItem> { album ->
@@ -226,7 +248,7 @@ constructor(
             }.thenBy { album ->
                 val artistIds = album.artists.orEmpty().mapNotNull { it.id }
                 artistIds.minOfOrNull { artistId ->
-                    allArtistRank.entries.firstOrNull { it.value == artistId }?.key ?: Int.MAX_VALUE
+                    artistToRankMap[artistId] ?: Int.MAX_VALUE
                 } ?: Int.MAX_VALUE
             }.thenBy { album ->
                 album.title.lowercase()

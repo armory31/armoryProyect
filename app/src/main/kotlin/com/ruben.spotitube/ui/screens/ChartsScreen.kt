@@ -5,6 +5,7 @@
  */
 
 package com.ruben.spotitube.ui.screens
+import com.ruben.spotitube.AppTypography
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -165,7 +166,7 @@ fun ChartsScreen(
                     label = {
                         Text(
                             text = summaryText,
-                            style = MaterialTheme.typography.labelMedium
+                            style = AppTypography.labelStyle
                         )
                     },
                     leadingIcon = {
@@ -275,7 +276,7 @@ fun ChartsScreen(
                     ) {
                         Text(
                             text = errorMsg,
-                            style = MaterialTheme.typography.bodyLarge,
+                            style = AppTypography.bodyStyle,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         if (chartsError == ChartsError.NETWORK_ERROR) {
@@ -292,7 +293,7 @@ fun ChartsScreen(
                     ) {
                         Text(
                             text = stringResource(R.string.no_data_for_country),
-                            style = MaterialTheme.typography.bodyLarge,
+                            style = AppTypography.bodyStyle,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }

@@ -8,7 +8,6 @@
 
 package com.ruben.spotitube.viewmodels
 
-import android.util.Log
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -99,7 +98,6 @@ constructor(
             YouTube
                 .album(albumId)
                 .onSuccess { albumPage ->
-                    Log.d("SAVED_ALBUM_DEBUG", "AlbumViewModel: Obtenidas ${albumPage.songs.size} canciones desde InnerTube para el browseId $albumId")
                     playlistId.value = albumPage.album.playlistId
                     onlineAlbumWithSongs.value = albumPage.toAlbumWithSongs()
                     _fetchState.value = FetchState.Success

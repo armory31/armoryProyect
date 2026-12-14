@@ -6,6 +6,7 @@
 
 
 package com.ruben.spotitube.ui.screens.search
+import com.ruben.spotitube.AppTypography
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -88,7 +89,6 @@ import com.ruben.spotitube.ui.menu.YouTubePlaylistMenu
 import com.ruben.spotitube.ui.menu.YouTubeSongMenu
 import com.ruben.spotitube.viewmodels.OnlineSearchViewModel
 import kotlinx.coroutines.launch
-import timber.log.Timber
 
 @Composable
 fun OnlineSearchResult(
@@ -107,12 +107,6 @@ fun OnlineSearchResult(
     val searchFilter by viewModel.filter.collectAsStateWithLifecycle()
     val searchSummary = viewModel.summaryPage
     
-    LaunchedEffect(searchSummary) {
-        Timber.d("SearchDebug: Search summary updated: ${searchSummary?.summaries?.size ?: "null"} summaries")
-        searchSummary?.summaries?.forEachIndexed { index, summary ->
-            Timber.d("SearchDebug:   - Summary ${index}: '${summary.title}', ${summary.items.size} items")
-        }
-    }
     val itemsPage by remember(searchFilter) {
         derivedStateOf {
             searchFilter?.value?.let {
@@ -257,7 +251,7 @@ fun OnlineSearchResult(
                         Spacer(Modifier.width(10.dp))
                         Text(
                             text = summary.title,
-                            style = MaterialTheme.typography.titleSmall,
+                            style = AppTypography.labelStyle,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface,
                         )

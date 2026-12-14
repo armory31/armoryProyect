@@ -5,6 +5,7 @@
  */
 
 package com.ruben.spotitube.ui.menu
+import com.ruben.spotitube.AppTypography
 
 import android.annotation.SuppressLint
 import android.content.ClipData
@@ -336,14 +337,14 @@ fun ColumnScope.PlayerMenu(
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
                             text = stringResource(R.string.now_playing),
-                            style = MaterialTheme.typography.labelLarge,
+                            style = AppTypography.labelStyle,
                             color = MaterialTheme.colorScheme.primary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
                             text = nowPlayingTitle,
-                            style = MaterialTheme.typography.titleMedium,
+                            style = AppTypography.titleStyle,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -352,7 +353,7 @@ fun ColumnScope.PlayerMenu(
                         if (nowPlayingSubtitle.isNotBlank()) {
                             Text(
                                 text = nowPlayingSubtitle,
-                                style = MaterialTheme.typography.bodyMedium,
+                                style = AppTypography.bodyStyle,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -647,10 +648,10 @@ private fun PlayerVolumeCard(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth(),
             ) {
-                Text(text = stringResource(R.string.volume), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                Text(text = stringResource(R.string.volume), style = AppTypography.labelStyle, modifier = Modifier.weight(1f))
                 Text(
                     text = "${(safeVolume * 100).roundToInt()}%",
-                    style = MaterialTheme.typography.titleSmall,
+                    style = AppTypography.labelStyle,
                     color = MaterialTheme.colorScheme.primary,
                 )
             }
@@ -837,8 +838,8 @@ fun EqualizerDialog(onDismiss: () -> Unit, openSystemEqualizer: () -> Unit) {
                         }.padding(horizontal = 16.dp, vertical = 12.dp),
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(text = profile.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(text = stringResource(R.string.eq_custom_profile), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(text = profile.name, style = AppTypography.titleStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(text = stringResource(R.string.eq_custom_profile), style = AppTypography.labelStyle, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     IconButton(onClick = {
                         val updatedPayload = EqProfilesPayload(profiles = profiles.filterNot { it.id == profile.id })
@@ -883,7 +884,7 @@ fun EqualizerDialog(onDismiss: () -> Unit, openSystemEqualizer: () -> Unit) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
                                 CircularProgressIndicator()
                                 Spacer(Modifier.height(16.dp))
-                                Text(text = stringResource(R.string.eq_waiting_for_audio_session), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                                Text(text = stringResource(R.string.eq_waiting_for_audio_session), style = AppTypography.bodyStyle, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
                                 Spacer(Modifier.height(16.dp))
                                 Button(onClick = openSystemEqualizer) { Text(text = stringResource(R.string.eq_open_system_equalizer)) }
                             }
@@ -914,8 +915,8 @@ fun EqualizerDialog(onDismiss: () -> Unit, openSystemEqualizer: () -> Unit) {
                         }
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(text = subtitle, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(text = stringResource(R.string.eq_profile_hint), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text(text = subtitle, style = AppTypography.titleStyle, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(text = stringResource(R.string.eq_profile_hint), style = AppTypography.labelStyle, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                             TextButton(onClick = { showSaveProfileDialog = true }) { Text(text = stringResource(R.string.eq_save)) }
                             TextButton(onClick = { showImportProfilesDialog = true }) { Text(text = stringResource(R.string.eq_import)) }
@@ -932,7 +933,7 @@ fun EqualizerDialog(onDismiss: () -> Unit, openSystemEqualizer: () -> Unit) {
                             val value = bandLevelsMb.getOrNull(band) ?: 0
                             val valueDb = (value / 100f).coerceIn(-24f, 24f)
                             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp)) {
-                                Text(text = label, style = MaterialTheme.typography.labelLarge, modifier = Modifier.width(64.dp))
+                                Text(text = label, style = AppTypography.labelStyle, modifier = Modifier.width(64.dp))
                                 Slider(
                                     value = value.toFloat().coerceIn(minMb.toFloat(), maxMb.toFloat()),
                                     onValueChange = { newValue ->
@@ -944,7 +945,7 @@ fun EqualizerDialog(onDismiss: () -> Unit, openSystemEqualizer: () -> Unit) {
                                     colors = SliderDefaults.colors(activeTrackColor = MaterialTheme.colorScheme.primary, inactiveTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest),
                                     modifier = Modifier.weight(1f),
                                 )
-                                Text(text = formatDb(valueDb), style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.End, modifier = Modifier.width(64.dp))
+                                Text(text = formatDb(valueDb), style = AppTypography.labelStyle, textAlign = TextAlign.End, modifier = Modifier.width(64.dp))
                             }
                         }
                     }
@@ -977,7 +978,7 @@ private fun EqSection(title: String, trailing: @Composable (() -> Unit)? = null,
     Surface(color = MaterialTheme.colorScheme.surfaceContainer, shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(vertical = 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                Text(text = title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                Text(text = title, style = AppTypography.titleStyle, modifier = Modifier.weight(1f))
                 trailing?.invoke()
             }
             content()
@@ -1008,7 +1009,7 @@ private fun EqToggleSliderRow(
             modifier = Modifier.weight(1f),
         )
         Spacer(Modifier.width(12.dp))
-        Text(text = formatValue(value), style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.End, modifier = Modifier.width(72.dp))
+        Text(text = formatValue(value), style = AppTypography.labelStyle, textAlign = TextAlign.End, modifier = Modifier.width(72.dp))
     }
 }
 

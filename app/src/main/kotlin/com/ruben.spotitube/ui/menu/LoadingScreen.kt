@@ -7,6 +7,7 @@
 
 
 package com.ruben.spotitube.ui.menu
+import com.ruben.spotitube.AppTypography
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -54,7 +55,7 @@ fun LoadingScreen(
                     if (!title.isNullOrBlank()) {
                         Text(
                             text = title,
-                            style = MaterialTheme.typography.titleLarge,
+                            style = AppTypography.headlineStyle,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -64,7 +65,7 @@ fun LoadingScreen(
                         if (!stepText.isNullOrBlank()) {
                             Text(
                                 text = stepText,
-                                style = MaterialTheme.typography.bodyMedium,
+                                style = AppTypography.bodyStyle,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
@@ -100,7 +101,7 @@ fun LoadingScreen(
                     ) {
                         Text(
                             text = "$percent%",
-                            style = MaterialTheme.typography.titleMedium,
+                            style = AppTypography.titleStyle,
                         )
                     }
                 }

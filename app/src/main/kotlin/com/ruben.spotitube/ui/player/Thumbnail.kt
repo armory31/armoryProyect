@@ -9,6 +9,7 @@
 
 
 package com.ruben.spotitube.ui.player
+import com.ruben.spotitube.AppTypography
 
 import android.annotation.SuppressLint
 import android.content.Context
@@ -462,7 +463,7 @@ fun Thumbnail(
                 ) {
                     Text(
                         text = stringResource(R.string.now_playing),
-                        style = MaterialTheme.typography.titleMedium,
+                        style = AppTypography.titleStyle,
                         color = textBackgroundColor
                     )
                     // Show album title or queue title
@@ -471,7 +472,7 @@ fun Thumbnail(
                         Spacer(modifier = Modifier.height(4.dp))
                         Text(
                             text = playingFrom,
-                            style = MaterialTheme.typography.titleMedium,
+                            style = AppTypography.titleStyle,
                             color = textBackgroundColor.copy(alpha = 0.8f),
                             maxLines = 1,
                             modifier = Modifier.basicMarquee()

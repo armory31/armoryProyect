@@ -6,6 +6,7 @@
 
 package com.ruben.spotitube.utils
 
+import timber.log.Timber
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration
@@ -13,7 +14,7 @@ import android.net.Uri
 import java.util.Locale
 
 fun reportException(throwable: Throwable) {
-    throwable.printStackTrace()
+    Timber.e(throwable)
 }
 
 @Suppress("DEPRECATION")

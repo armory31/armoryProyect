@@ -1,4 +1,5 @@
 package com.ruben.spotitube.ui
+import com.ruben.spotitube.AppTypography
 
 import android.content.Intent
 import android.view.Window
@@ -14,6 +15,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.add
@@ -26,15 +29,19 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LibraryMusic
 import androidx.compose.material.icons.filled.Style
 import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -130,6 +137,7 @@ internal fun MainScreen(
     syncUtils: SyncUtils,
     libraryStateHolder: LibraryStateHolder,
     syncManager: SyncManager,
+    restoreCoordinator: com.ruben.spotitube.sync.RestoreCoordinator,
     playerConnection: PlayerConnection?,
     latestVersionName: String,
     downloadProgress: DownloadProgress,
@@ -513,6 +521,9 @@ internal fun MainScreen(
                     .add(WindowInsets(top = AppBarHeight, bottom = bottomPadding))
             }
 
+        val isRestorePending by restoreCoordinator.isRestorePending.collectAsStateWithLifecycle(initialValue = false)
+        val isRestoring by restoreCoordinator.isRestoring.collectAsStateWithLifecycle()
+
         CompositionLocalProvider(
             LocalDatabase provides database,
             LocalContentColor provides Color.White,
@@ -523,6 +534,7 @@ internal fun MainScreen(
             LocalSyncUtils provides syncUtils,
             LocalLibraryStateHolder provides libraryStateHolder,
             LocalSyncManager provides syncManager,
+            LocalRestoreCoordinator provides restoreCoordinator,
             LocalBottomSheetPageState provides bottomSheetPageState,
             LocalMenuState provides menuState,
         ) {
@@ -531,6 +543,41 @@ internal fun MainScreen(
                     containerColor = Color.Transparent,
                     contentWindowInsets = WindowInsets(0, 0, 0, 0),
                     topBar = {
+                        if (isRestorePending) {
+                            androidx.compose.material3.Card(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(
+                                        top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 8.dp,
+                                        start = 12.dp,
+                                        end = 12.dp
+                                    ),
+                                colors = androidx.compose.material3.CardDefaults.cardColors(
+                                    containerColor = MaterialTheme.colorScheme.errorContainer
+                                ),
+                                shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp)
+                            ) {
+                                androidx.compose.foundation.layout.Row(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceBetween
+                                ) {
+                                    Text(
+                                        text = "Restauración pendiente de la biblioteca",
+                                        style = AppTypography.bodyStyle,
+                                        color = MaterialTheme.colorScheme.onErrorContainer,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    androidx.compose.material3.Button(
+                                        onClick = { restoreCoordinator.executeRestore(isManual = true) },
+                                        enabled = !isRestoring
+                                    ) {
+                                        Text(if (isRestoring) "Restaurando..." else "Reintentar")
+                                    }
+                                }
+                            }
+                        }
                     },
                     bottomBar = {
                         if (shouldShowNavigationBar && !useRail) {

@@ -7,6 +7,7 @@
 
 
 package com.ruben.spotitube.ui.menu
+import com.ruben.spotitube.AppTypography
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
@@ -326,7 +327,7 @@ fun AddToPlaylistDialogOnline(
                 if (summary.failed > 0) {
                     Text("Failed: ${summary.failed}", color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold)
                     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-                    Text("Failed Items:", style = MaterialTheme.typography.labelLarge)
+                    Text("Failed Items:", style = AppTypography.labelStyle)
                     LazyColumn(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -335,7 +336,7 @@ fun AddToPlaylistDialogOnline(
                         items(summary.failedItems) { title ->
                             Text(
                                 text = "• $title",
-                                style = MaterialTheme.typography.bodySmall,
+                                style = AppTypography.captionStyle,
                                 modifier = Modifier.padding(vertical = 2.dp)
                             )
                         }

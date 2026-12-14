@@ -5,6 +5,7 @@
  */
 
 package com.ruben.spotitube.ui.screens.settings
+import com.ruben.spotitube.AppTypography
 
 import android.annotation.SuppressLint
 import android.content.Intent
@@ -318,7 +319,7 @@ fun MusicTogetherScreen(
             text = {
                 Text(
                     stringResource(R.string.together_kick_confirm, confirmKickName ?: stringResource(R.string.unknown)),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = AppTypography.bodyStyle,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             },
@@ -350,7 +351,7 @@ fun MusicTogetherScreen(
             text = {
                 Text(
                     stringResource(R.string.together_ban_confirm, confirmBanName ?: stringResource(R.string.unknown)),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = AppTypography.bodyStyle,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             },
@@ -380,7 +381,7 @@ fun MusicTogetherScreen(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             ArmoryTopBar(
-                title = { Text(stringResource(R.string.music_together), style = MaterialTheme.typography.headlineMedium, color = ArmoryColors.Gold2, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                title = { Text(stringResource(R.string.music_together), style = AppTypography.sectionStyle, color = ArmoryColors.Gold2, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 onBack = navController::navigateUp,
                 scrollBehavior = scrollBehavior
             )
@@ -571,12 +572,12 @@ private fun HostSectionCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         stringResource(R.string.together_online_session),
-                        style = MaterialTheme.typography.titleMedium,
+                        style = AppTypography.titleStyle,
                         fontWeight = FontWeight.SemiBold,
                     )
                     Text(
                         stringResource(R.string.together_online_mode),
-                        style = MaterialTheme.typography.bodySmall,
+                        style = AppTypography.captionStyle,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -598,7 +599,7 @@ private fun HostSectionCard(
                         )
                         Text(
                             stringResource(R.string.together_online_mode),
-                            style = MaterialTheme.typography.labelSmall,
+                            style = AppTypography.captionStyle,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSecondaryContainer,
                         )
@@ -739,12 +740,12 @@ private fun JoinSectionCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         stringResource(R.string.together_join_section),
-                        style = MaterialTheme.typography.titleMedium,
+                        style = AppTypography.titleStyle,
                         fontWeight = FontWeight.SemiBold,
                     )
                     Text(
                         stringResource(R.string.together_room_code),
-                        style = MaterialTheme.typography.bodySmall,
+                        style = AppTypography.captionStyle,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -789,7 +790,7 @@ private fun JoinSectionCard(
                                 stringResource(R.string.together_room_code_hint)
                             else
                                 joinInput.trim(),
-                            style = MaterialTheme.typography.bodySmall.copy(
+                            style = AppTypography.captionStyle.copy(
                                 fontFamily = if (joinInput.isNotBlank()) FontFamily.Monospace
                                 else FontFamily.Default
                             ),
@@ -829,7 +830,7 @@ private fun JoinSectionCard(
                         Spacer(Modifier.width(6.dp))
                         Text(
                             stringResource(R.string.paste),
-                            style = MaterialTheme.typography.labelMedium,
+                            style = AppTypography.labelStyle,
                             fontWeight = FontWeight.SemiBold,
                         )
                     }
@@ -997,7 +998,7 @@ private fun StatusCard(
                         ) {
                             Text(
                                 stringResource(R.string.together_status),
-                                style = MaterialTheme.typography.labelLarge,
+                                style = AppTypography.labelStyle,
                                 color = statusColor,
                             )
                             if (isActive && !isError) {
@@ -1019,7 +1020,7 @@ private fun StatusCard(
                                     else stringResource(R.string.together_connected)
                                 is TogetherSessionState.Error -> stringResource(R.string.together_error_state)
                             },
-                            style = MaterialTheme.typography.titleMedium,
+                            style = AppTypography.titleStyle,
                             fontWeight = FontWeight.SemiBold,
                         )
                     }
@@ -1059,7 +1060,7 @@ private fun StatusCard(
                         ) {
                             Text(
                                 text = state.message,
-                                style = MaterialTheme.typography.bodyMedium,
+                                style = AppTypography.bodyStyle,
                                 color = MaterialTheme.colorScheme.onErrorContainer,
                                 modifier = Modifier.padding(14.dp),
                             )
@@ -1092,12 +1093,12 @@ private fun OnlineRoomCodeCard(
         ) {
             Text(
                 stringResource(R.string.together_room_code),
-                style = MaterialTheme.typography.labelLarge,
+                style = AppTypography.labelStyle,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Text(
                 code,
-                style = MaterialTheme.typography.headlineMedium.copy(fontFamily = FontFamily.Monospace),
+                style = AppTypography.sectionStyle.copy(fontFamily = FontFamily.Monospace),
                 fontWeight = FontWeight.Bold,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1162,12 +1163,12 @@ private fun OnlineParticipantsCard(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         stringResource(R.string.together_participants),
-                        style = MaterialTheme.typography.titleMedium,
+                        style = AppTypography.titleStyle,
                         fontWeight = FontWeight.SemiBold,
                     )
                     Text(
                         stringResource(R.string.together_connected_count, participants.size),
-                        style = MaterialTheme.typography.bodySmall,
+                        style = AppTypography.captionStyle,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -1222,7 +1223,7 @@ private fun OnlineParticipantsCard(
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
                                 participant.name,
-                                style = MaterialTheme.typography.titleSmall,
+                                style = AppTypography.labelStyle,
                                 fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -1234,7 +1235,7 @@ private fun OnlineParticipantsCard(
                                         stringResource(R.string.together_pending_approval)
                                     else -> stringResource(R.string.together_role_guest)
                                 },
-                                style = MaterialTheme.typography.bodySmall,
+                                style = AppTypography.captionStyle,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -1297,7 +1298,7 @@ private fun ParticipantsCard(
                 )
                 Text(
                     stringResource(R.string.participants),
-                    style = MaterialTheme.typography.titleSmall,
+                    style = AppTypography.labelStyle,
                     fontWeight = FontWeight.SemiBold,
                 )
             }
@@ -1333,7 +1334,7 @@ private fun ParticipantsCard(
                         }
                         Text(
                             text = p.name,
-                            style = MaterialTheme.typography.bodyMedium,
+                            style = AppTypography.bodyStyle,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -1383,7 +1384,7 @@ private fun WelcomeDialog(
                 }
                 Text(
                     stringResource(R.string.together_welcome_title),
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = AppTypography.sectionStyle,
                     fontWeight = FontWeight.SemiBold,
                 )
             }
@@ -1392,7 +1393,7 @@ private fun WelcomeDialog(
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
                     stringResource(R.string.together_welcome_body),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = AppTypography.bodyStyle,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Card(
@@ -1466,8 +1467,8 @@ private fun InstructionRow(
             Icon(painterResource(icon), null, tint = accentColor, modifier = Modifier.size(20.dp))
         }
         Column(verticalArrangement = Arrangement.spacedBy(2.dp), modifier = Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-            Text(body, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(title, style = AppTypography.labelStyle, fontWeight = FontWeight.SemiBold)
+            Text(body, style = AppTypography.captionStyle, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -1532,11 +1533,11 @@ private fun SettingsItemRow(
         }
         Spacer(Modifier.width(16.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+            Text(title, style = AppTypography.labelStyle, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(2.dp))
             Text(
                 subtitle,
-                style = MaterialTheme.typography.bodyMedium,
+                style = AppTypography.bodyStyle,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = subtitleMaxLines,
                 overflow = TextOverflow.Ellipsis,
@@ -1729,7 +1730,7 @@ private fun ToggleRow(
         Spacer(Modifier.width(16.dp))
         Text(
             title,
-            style = MaterialTheme.typography.titleSmall,
+            style = AppTypography.labelStyle,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier.weight(1f),
         )
@@ -1763,6 +1764,6 @@ private fun CheckboxRow(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Checkbox(checked = checked, onCheckedChange = null)
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+        Text(label, style = AppTypography.bodyStyle, color = MaterialTheme.colorScheme.onSurface)
     }
 }

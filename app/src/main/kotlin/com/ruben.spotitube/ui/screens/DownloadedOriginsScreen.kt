@@ -1,4 +1,5 @@
 package com.ruben.spotitube.ui.screens
+import com.ruben.spotitube.AppTypography
 
 import android.net.Uri
 import androidx.compose.foundation.background
@@ -90,7 +91,7 @@ fun DownloadedOriginsScreen(navController: NavController, type: String) {
                         ) {
                             Text(
                                 text = row.originTitle.takeUnless { it.isNullOrEmpty() } ?: "Sin título",
-                                style = MaterialTheme.typography.titleMedium,
+                                style = AppTypography.titleStyle,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -100,7 +101,7 @@ fun DownloadedOriginsScreen(navController: NavController, type: String) {
                                     row.songCount,
                                     row.songCount,
                                 ),
-                                style = MaterialTheme.typography.bodyMedium,
+                                style = AppTypography.bodyStyle,
                             )
                         }
                     }

@@ -7,6 +7,7 @@
 
 
 package com.ruben.spotitube.ui.screens.search
+import com.ruben.spotitube.AppTypography
 
 import android.annotation.SuppressLint
 import androidx.compose.foundation.background
@@ -186,7 +187,7 @@ fun LocalSearchScreen(
                                         LocalFilter.ALL -> error("")
                                     }
                                 ),
-                                style = MaterialTheme.typography.titleSmall,
+                                style = AppTypography.labelStyle,
                                 fontWeight = FontWeight.SemiBold,
                                 color = if (pureBlack) Color.White.copy(alpha = 0.9f) else MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.weight(1f),

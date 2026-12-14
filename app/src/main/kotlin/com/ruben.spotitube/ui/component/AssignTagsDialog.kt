@@ -4,8 +4,6 @@
  * Licensed Under GPL-3.0 | see git history for contributors
  */
 
-
-
 package com.ruben.spotitube.ui.component
 
 import androidx.compose.foundation.clickable
@@ -22,15 +20,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialogDefaults
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -39,9 +33,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.ruben.spotitube.AppTypography
 import com.ruben.spotitube.R
 import com.ruben.spotitube.db.MusicDatabase
 import kotlinx.coroutines.Dispatchers
@@ -78,109 +71,102 @@ fun AssignTagsDialog(
         )
     }
 
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
-    ) {
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(24.dp),
-            shape = AlertDialogDefaults.shape,
-            color = AlertDialogDefaults.containerColor,
-            tonalElevation = AlertDialogDefaults.TonalElevation
-        ) {
+    DefaultDialog(
+        onDismiss = onDismiss,
+        fillWidth = true,
+        title = {
+            Text(
+                text = stringResource(R.string.assign_tags),
+                style = AppTypography.sectionStyle,
+                color = ArmoryDialogDefaults.titleColor
+            )
+        },
+        buttons = {
             Column(
-                modifier = Modifier.padding(24.dp)
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(ArmoryDialogDefaults.buttonSpacing),
             ) {
-                Text(
-                    text = stringResource(R.string.assign_tags),
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                if (allTags.isEmpty()) {
-                    Text(
-                        text = stringResource(R.string.no_tags_available),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(vertical = 16.dp)
-                    )
-                } else {
-                    FlowRow(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .weight(1f, fill = false)
-                            .verticalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(ArmoryDialogDefaults.buttonSpacing),
+                    verticalArrangement = Arrangement.spacedBy(ArmoryDialogDefaults.buttonSpacing),
+                ) {
+                    TextButton(
+                        onClick = { showManageTagsDialog = true },
+                        colors = ArmoryDialogDefaults.textButtonColors,
                     ) {
-                        allTags.forEach { tag ->
-                            TagChip(
-                                tag = tag,
-                                selected = tag.id in selectedTagIds,
-                                onClick = {
-                                    selectedTagIds = if (tag.id in selectedTagIds) {
-                                        selectedTagIds - tag.id
-                                    } else {
-                                        selectedTagIds + tag.id
-                                    }
-                                }
-                            )
-                        }
+                        Text(stringResource(R.string.manage_tags))
+                    }
+
+                    TextButton(
+                        enabled = allTags.isNotEmpty(),
+                        onClick = { showAssignToPlaylistsDialog = true },
+                        colors = ArmoryDialogDefaults.textButtonColors,
+                    ) {
+                        Text(stringResource(R.string.assign_tags_to_playlists))
                     }
                 }
 
-                Spacer(modifier = Modifier.height(24.dp))
-
-                Column(
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(ArmoryDialogDefaults.buttonSpacing, Alignment.End),
+                    verticalArrangement = Arrangement.spacedBy(ArmoryDialogDefaults.buttonSpacing),
                 ) {
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    TextButton(
+                        onClick = onDismiss,
+                        colors = ArmoryDialogDefaults.textButtonColors,
                     ) {
-                        TextButton(onClick = { showManageTagsDialog = true }) {
-                            Text(stringResource(R.string.manage_tags))
-                        }
-
-                        TextButton(
-                            enabled = allTags.isNotEmpty(),
-                            onClick = { showAssignToPlaylistsDialog = true },
-                        ) {
-                            Text(stringResource(R.string.assign_tags_to_playlists))
-                        }
+                        Text(stringResource(android.R.string.cancel))
                     }
 
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        TextButton(onClick = onDismiss) {
-                            Text(stringResource(android.R.string.cancel))
-                        }
-
-                        Button(
-                            onClick = {
-                                coroutineScope.launch(Dispatchers.IO) {
-                                    database.withTransaction {
-                                        removeAllPlaylistTags(playlistId)
-                                        selectedTagIds.forEach { tagId ->
-                                            addTagToPlaylist(playlistId, tagId)
-                                        }
+                    Button(
+                        onClick = {
+                            coroutineScope.launch(Dispatchers.IO) {
+                                database.withTransaction {
+                                    removeAllPlaylistTags(playlistId)
+                                    selectedTagIds.forEach { tagId ->
+                                        addTagToPlaylist(playlistId, tagId)
                                     }
                                 }
-                                onDismiss()
                             }
-                        ) {
-                            Text(stringResource(R.string.save))
-                        }
+                            onDismiss()
+                        },
+                        colors = ArmoryDialogDefaults.buttonColors,
+                    ) {
+                        Text(stringResource(R.string.save))
                     }
+                }
+            }
+        }
+    ) {
+        if (allTags.isEmpty()) {
+            Text(
+                text = stringResource(R.string.no_tags_available),
+                style = AppTypography.bodyStyle,
+                color = ArmoryDialogDefaults.secondaryTextColor,
+                modifier = Modifier.padding(ArmoryDialogDefaults.noTagsMessagePadding)
+            )
+        } else {
+            FlowRow(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f, fill = false)
+                    .verticalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(ArmoryDialogDefaults.chipSpacing),
+                verticalArrangement = Arrangement.spacedBy(ArmoryDialogDefaults.chipSpacing)
+            ) {
+                allTags.forEach { tag ->
+                    TagChip(
+                        tag = tag,
+                        selected = tag.id in selectedTagIds,
+                        onClick = {
+                            selectedTagIds = if (tag.id in selectedTagIds) {
+                                selectedTagIds - tag.id
+                            } else {
+                                selectedTagIds + tag.id
+                            }
+                        }
+                    )
                 }
             }
         }
@@ -201,130 +187,120 @@ private fun AssignTagsToPlaylistsDialog(
     var selectedPlaylistIds by remember(initialSelectedPlaylistIds) { mutableStateOf(initialSelectedPlaylistIds) }
     val coroutineScope = rememberCoroutineScope()
 
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
-    ) {
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(24.dp),
-            shape = AlertDialogDefaults.shape,
-            color = AlertDialogDefaults.containerColor,
-            tonalElevation = AlertDialogDefaults.TonalElevation
-        ) {
-            Column(
-                modifier = Modifier.padding(24.dp)
+    DefaultDialog(
+        onDismiss = onDismiss,
+        fillWidth = true,
+        title = {
+            Text(
+                text = stringResource(R.string.assign_tags_to_playlists),
+                style = AppTypography.sectionStyle,
+                color = ArmoryDialogDefaults.titleColor
+            )
+        },
+        buttons = {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text(
-                    text = stringResource(R.string.assign_tags_to_playlists),
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                if (allTags.isEmpty()) {
-                    Text(
-                        text = stringResource(R.string.no_tags_available),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(vertical = 16.dp)
-                    )
-                } else {
-                    FlowRow(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 200.dp)
-                            .verticalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        allTags.forEach { tag ->
-                            TagChip(
-                                tag = tag,
-                                selected = tag.id in selectedTagIds,
-                                onClick = {
-                                    selectedTagIds = if (tag.id in selectedTagIds) {
-                                        selectedTagIds - tag.id
-                                    } else {
-                                        selectedTagIds + tag.id
-                                    }
-                                }
-                            )
-                        }
-                    }
-                }
-
-                if (playlists.isNotEmpty()) {
-                    Spacer(modifier = Modifier.height(16.dp))
-
-                    LazyColumn(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(max = 360.dp),
-                    ) {
-                        items(playlists.asReversed(), key = { it.id }) { playlist ->
-                            val isSelected = playlist.id in selectedPlaylistIds
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clickable {
-                                        selectedPlaylistIds =
-                                            if (isSelected) {
-                                                selectedPlaylistIds - playlist.id
-                                            } else {
-                                                selectedPlaylistIds + playlist.id
-                                            }
-                                    },
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                PlaylistListItem(
-                                    playlist = playlist,
-                                    modifier = Modifier.weight(1f)
-                                )
-
-                                Checkbox(
-                                    checked = isSelected,
-                                    onCheckedChange = { checked ->
-                                        selectedPlaylistIds =
-                                            if (checked) {
-                                                selectedPlaylistIds + playlist.id
-                                            } else {
-                                                selectedPlaylistIds - playlist.id
-                                            }
-                                    }
-                                )
-                            }
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                TextButton(
+                    onClick = onDismiss,
+                    colors = ArmoryDialogDefaults.textButtonColors,
                 ) {
-                    TextButton(onClick = onDismiss) {
-                        Text(stringResource(android.R.string.cancel))
-                    }
+                    Text(stringResource(android.R.string.cancel))
+                }
 
-                    Button(
-                        enabled = selectedPlaylistIds.isNotEmpty() && selectedTagIds.isNotEmpty(),
-                        onClick = {
-                            coroutineScope.launch(Dispatchers.IO) {
-                                database.withTransaction {
-                                    addTagsToPlaylists(
-                                        playlistIds = selectedPlaylistIds.toList(),
-                                        tagIds = selectedTagIds.toList(),
-                                    )
-                                }
+                Button(
+                    enabled = selectedPlaylistIds.isNotEmpty() && selectedTagIds.isNotEmpty(),
+                    onClick = {
+                        coroutineScope.launch(Dispatchers.IO) {
+                            database.withTransaction {
+                                addTagsToPlaylists(
+                                    playlistIds = selectedPlaylistIds.toList(),
+                                    tagIds = selectedTagIds.toList(),
+                                )
                             }
-                            onDismiss()
                         }
+                        onDismiss()
+                    },
+                    colors = ArmoryDialogDefaults.buttonColors,
+                ) {
+                    Text(stringResource(R.string.save))
+                }
+            }
+        }
+    ) {
+        if (allTags.isEmpty()) {
+            Text(
+                text = stringResource(R.string.no_tags_available),
+                style = AppTypography.bodyStyle,
+                color = ArmoryDialogDefaults.secondaryTextColor,
+                modifier = Modifier.padding(ArmoryDialogDefaults.noTagsMessagePadding)
+            )
+        } else {
+            FlowRow(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = ArmoryDialogDefaults.assignTagsMaxHeight)
+                    .verticalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(ArmoryDialogDefaults.chipSpacing),
+                verticalArrangement = Arrangement.spacedBy(ArmoryDialogDefaults.chipSpacing)
+            ) {
+                allTags.forEach { tag ->
+                    TagChip(
+                        tag = tag,
+                        selected = tag.id in selectedTagIds,
+                        onClick = {
+                            selectedTagIds = if (tag.id in selectedTagIds) {
+                                selectedTagIds - tag.id
+                            } else {
+                                selectedTagIds + tag.id
+                            }
+                        }
+                    )
+                }
+            }
+        }
+
+        if (playlists.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(ArmoryDialogDefaults.standardSpacerHeight))
+
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = ArmoryDialogDefaults.assignPlaylistsMaxHeight),
+            ) {
+                items(playlists.asReversed(), key = { it.id }) { playlist ->
+                    val isSelected = playlist.id in selectedPlaylistIds
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                selectedPlaylistIds =
+                                    if (isSelected) {
+                                        selectedPlaylistIds - playlist.id
+                                    } else {
+                                        selectedPlaylistIds + playlist.id
+                                    }
+                            },
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(stringResource(R.string.save))
+                        PlaylistListItem(
+                            playlist = playlist,
+                            modifier = Modifier.weight(1f)
+                        )
+
+                        Checkbox(
+                            checked = isSelected,
+                            colors = ArmoryDialogDefaults.checkboxColors,
+                            onCheckedChange = { checked ->
+                                selectedPlaylistIds =
+                                    if (checked) {
+                                        selectedPlaylistIds + playlist.id
+                                    } else {
+                                        selectedPlaylistIds - playlist.id
+                                    }
+                            }
+                        )
                     }
                 }
             }

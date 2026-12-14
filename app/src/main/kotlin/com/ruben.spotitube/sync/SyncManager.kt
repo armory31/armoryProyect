@@ -7,10 +7,15 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
+import com.google.firebase.firestore.DocumentReference
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.SetOptions
+import com.google.firebase.firestore.Source
 import com.ruben.spotitube.constants.AccountAvatarUriKey
 import com.ruben.spotitube.constants.AccountNameKey
+import com.ruben.spotitube.constants.InitialRestorePendingKey
 import com.ruben.spotitube.constants.TogetherCustomAvatarUriKey
 import com.ruben.spotitube.constants.TogetherDisplayNameKey
 import com.ruben.spotitube.db.MusicDatabase
@@ -130,6 +135,11 @@ class SyncManager @Inject constructor(
 
     suspend fun pushPayloadToCloud(): Boolean = withContext(Dispatchers.IO) {
         profilePushFailed = false
+        val isPendingAtStart = context.dataStore.data.first()[InitialRestorePendingKey] ?: false
+        if (isPendingAtStart) {
+            Timber.w("SyncManager: Cloud push cancelled because initial cloud restore is pending")
+            return@withContext false
+        }
         try {
             authManager.refreshSessionSilently()
             val firebaseAuth = authManager.getFirebaseAuth()
@@ -173,10 +183,15 @@ class SyncManager @Inject constructor(
             profileMap["togetherName"] = prefs[TogetherDisplayNameKey].orEmpty()
             profileMap["togetherPhotoBase64"] = togetherPhotoBase64
 
-            val rawSavedSongsCount = database.allSavedSongs().first().size
-            val rawSavedArtistsCount = database.allSavedArtists().first().size
-            val rawSavedAlbumsCount = database.allSavedAlbums().first().size
-            val rawSavedPlaylistsCount = database.allSavedPlaylists().first().size
+            val rawSavedSongs = database.allSavedSongs().first()
+            val rawSavedArtists = database.allSavedArtists().first()
+            val rawSavedAlbums = database.allSavedAlbums().first()
+            val rawSavedPlaylists = database.allSavedPlaylists().first()
+
+            val rawSavedSongsCount = rawSavedSongs.size
+            val rawSavedArtistsCount = rawSavedArtists.size
+            val rawSavedAlbumsCount = rawSavedAlbums.size
+            val rawSavedPlaylistsCount = rawSavedPlaylists.size
 
             val part1Ref = db.collection("users").document("${uid}_part1")
             if (rawSavedSongsCount == 0 && rawSavedArtistsCount == 0 &&
@@ -188,15 +203,35 @@ class SyncManager @Inject constructor(
 
         val previousTotalParts = runCatching { part1Ref.get().await().getLong("totalParts")?.toInt() }.getOrNull()
 
-        val savedSongs = database.allSavedSongs().first().map { s ->
-            var duration = s.duration
-            if (duration <= 0) {
-                val refetched = YouTube.queue(listOf(s.id)).getOrNull()?.firstOrNull()
-                if (refetched != null && (refetched.duration ?: 0) > 0) {
-                    duration = refetched.duration!!
+            val missingDurationSongIds = rawSavedSongs.filter { it.duration <= 0 }.map { it.id }
+            val durationMap = mutableMapOf<String, Int>()
+
+            if (missingDurationSongIds.isNotEmpty()) {
+                missingDurationSongIds.chunked(50).forEach { chunk ->
+                    try {
+                        val refetchedList = YouTube.queue(chunk).getOrNull()
+                        refetchedList?.forEach { songItem ->
+                            val d = songItem.duration ?: 0
+                            if (d > 0) {
+                                durationMap[songItem.id] = d
+                            }
+                        }
+                    } catch (e: Exception) {
+                        if (e is CancellationException) throw e
                 }
             }
-            val songWithArtists = database.getSongById(s.id)
+            }
+
+            val savedSongs = rawSavedSongs.map { s ->
+                val duration = if (s.duration <= 0) (durationMap[s.id] ?: s.duration) else s.duration
+
+                val needsSongWithArtists = s.artistId == null ||
+                        s.artistName == null ||
+                        s.artistName.isBlank() ||
+                        s.artistName.toLongOrNull() != null ||
+                        s.artistName.toIntOrNull() != null
+
+                val songWithArtists = if (needsSongWithArtists) database.getSongById(s.id) else null
             val artist = songWithArtists?.artists?.firstOrNull()
             val rawName = s.artistName ?: artist?.name ?: ""
             val cleanArtistName = if (rawName.toLongOrNull() != null || rawName.toIntOrNull() != null) (artist?.name ?: "") else rawName
@@ -212,8 +247,7 @@ class SyncManager @Inject constructor(
                 savedAt = s.savedAt.toEpochSecond(ZoneOffset.UTC),
             )
         }
-
-        val savedArtists = database.allSavedArtists().first().map { a ->
+            val savedArtists = rawSavedArtists.map { a ->
             FavoriteArtistDto(
                 id = a.id,
                 name = a.name,
@@ -222,8 +256,7 @@ class SyncManager @Inject constructor(
                 savedAt = a.savedAt.toEpochSecond(ZoneOffset.UTC),
             )
         }
-
-        val savedAlbums = database.allSavedAlbums().first().map { al ->
+        val savedAlbums = rawSavedAlbums.map { al ->
             FavoriteAlbumDto(
                 id = al.id,
                 title = al.title,
@@ -236,7 +269,7 @@ class SyncManager @Inject constructor(
             )
         }
 
-        val savedPlaylists = database.allSavedPlaylists().first().map { p ->
+        val savedPlaylists = rawSavedPlaylists.map { p ->
             val songs = p.songs.mapIndexed { index, item ->
                 PlaylistSongDto(
                     id = item.id,
@@ -330,6 +363,12 @@ class SyncManager @Inject constructor(
             part["totalParts"] = totalParts
         }
         parts[0].putAll(profileMap)
+
+        val isPendingBeforeWrite = context.dataStore.data.first()[InitialRestorePendingKey] ?: false
+        if (isPendingBeforeWrite) {
+            Timber.w("SyncManager: Cloud push cancelled before write block due to pending restore")
+            return@withContext false
+        }
 
         withContext(Dispatchers.IO + NonCancellable) {
                 for (i in 2..totalParts) {
@@ -469,22 +508,54 @@ class SyncManager @Inject constructor(
 
 
 
+    private suspend fun getDocOrHandleFirestoreError(docRef: DocumentReference): DocumentSnapshot {
+        try {
+            return docRef.get(Source.SERVER).await()
+        } catch (e: FirebaseFirestoreException) {
+            Timber.e(
+                e,
+                "Firestore operation failed code=${e.code} msg=${e.message} path=${docRef.path}"
+            )
+            when (e.code) {
+                FirebaseFirestoreException.Code.UNAUTHENTICATED -> {
+                    throw SessionExpiredException("Sesión caducada en Firebase.", e)
+                }
+                FirebaseFirestoreException.Code.PERMISSION_DENIED -> {
+                    throw CloudAccessException("Firebase denegó el acceso (PERMISSION_DENIED): ${e.message}", e)
+                }
+                FirebaseFirestoreException.Code.UNAVAILABLE,
+                FirebaseFirestoreException.Code.DEADLINE_EXCEEDED -> {
+                    throw CloudAccessException("No se pudo conectar con la nube.", e)
+                }
+                else -> {
+                    throw CloudAccessException("Error de Firebase (${e.code}): ${e.message}", e)
+                }
+            }
+        }
+    }
+
     suspend fun getUserLibrary(): UserLibraryDto = withContext(Dispatchers.IO) {
         authManager.refreshSessionSilently()
         val firebaseAuth = authManager.getFirebaseAuth()
         val uid = authManager.currentUserUid.first() ?: firebaseAuth.currentUser?.uid
-            ?: throw IllegalStateException("Sesión expirada. Por favor, vuelve a iniciar sesión.")
-        val db = getFirestore()
 
-        val part1Doc = runCatching { db.collection("users").document("${uid}_part1").get().await() }.getOrNull()
-        if (part1Doc == null || !part1Doc.exists()) throw IllegalStateException("No hay copias guardadas en la nube.")
+        if (uid.isNullOrBlank()) {
+            throw SessionExpiredException()
+        }
+
+        val db = getFirestore()
+        val part1Ref = db.collection("users").document("${uid}_part1")
+        val part1Doc = getDocOrHandleFirestoreError(part1Ref)
+
+        if (!part1Doc.exists()) throw NoBackupFoundException()
 
         val chunkData = part1Doc.getString("chunkData")
         val jsonString = if (!chunkData.isNullOrBlank()) {
             val stringBuilder = StringBuilder(chunkData)
             val totalParts = part1Doc.getLong("totalParts")?.toInt() ?: 1
             for (i in 2..totalParts) {
-                val partDoc = db.collection("users").document("${uid}_part$i").get().await()
+                val partRef = db.collection("users").document("${uid}_part$i")
+                val partDoc = getDocOrHandleFirestoreError(partRef)
                 stringBuilder.append(partDoc.getString("chunkData") ?: "")
             }
             stringBuilder.toString()
@@ -492,14 +563,17 @@ class SyncManager @Inject constructor(
             val totalParts = part1Doc.getLong("totalParts")?.toInt() ?: 1
             val combinedMap = mutableMapOf<String, Any?>()
             val listKeys = listOf("savedsong", "savedalbum", "savedartist", "savedplaylist")
-            
+
             for (key in listKeys) {
                 combinedMap[key] = mutableListOf<Any?>()
             }
 
             for (i in 1..totalParts) {
-                val doc = if (i == 1) part1Doc else db.collection("users").document("${uid}_part$i").get().await()
-                val data = doc?.data ?: continue
+                val doc = if (i == 1) part1Doc else {
+                    val docRef = db.collection("users").document("${uid}_part$i")
+                    getDocOrHandleFirestoreError(docRef)
+                }
+                val data = doc.data ?: continue
                 for (key in listKeys) {
                     val partList = data[key] as? List<*>
                     if (!partList.isNullOrEmpty()) {
@@ -514,7 +588,7 @@ class SyncManager @Inject constructor(
             JSONObject(combinedMap as Map<*, *>).toString()
         }
 
-        if (jsonString.isBlank()) throw IllegalStateException("No hay datos en la nube.")
+        if (jsonString.isBlank()) throw NoBackupFoundException()
 
         val payload = jsonToPayload(jsonString)
         UserLibraryDto(
@@ -527,104 +601,115 @@ class SyncManager @Inject constructor(
     }
 
     suspend fun applyLibraryToLocal(library: UserLibraryDto) = withContext(Dispatchers.IO) {
-        library.favorites.forEach { sDto ->
-            val savedAtSec = if (sDto.savedAt > 1_000_000_000_000L) sDto.savedAt / 1000 else sDto.savedAt
-            database.insertSavedSong(
-                SavedSongEntity(
-                    id = sDto.videoId,
-                    title = sDto.title,
-                    artistId = sDto.artistId.ifEmpty { null },
-                    artistName = sDto.artistName.ifEmpty { null },
-                    duration = sDto.duration.toInt(),
-                    thumbnailUrl = sDto.thumbnailUrl,
-                    albumId = sDto.albumId,
-                    albumName = sDto.albumName,
-                    savedAt = LocalDateTime.ofEpochSecond(savedAtSec, 0, ZoneOffset.UTC),
-                )
-            )
-        }
-        library.artists.forEach { aDto ->
-            val savedAtSec = if (aDto.savedAt > 1_000_000_000_000L) aDto.savedAt / 1000 else aDto.savedAt
-            database.insertSavedArtist(
-                SavedArtistEntity(
-                    id = aDto.id,
-                    name = aDto.name,
-                    thumbnailUrl = aDto.thumbnailUrl,
-                    channelId = aDto.channelId,
-                    savedAt = LocalDateTime.ofEpochSecond(savedAtSec, 0, ZoneOffset.UTC),
-                )
-            )
-        }
-        library.albums.forEach { alDto ->
-            val savedAtSec = if (alDto.savedAt > 1_000_000_000_000L) alDto.savedAt / 1000 else alDto.savedAt
-            database.insertSavedAlbum(
-                SavedAlbumEntity(
-                    id = alDto.id,
-                    title = alDto.title,
-                    artistId = alDto.artistId.ifEmpty { null },
-                    artistName = alDto.artistName.ifEmpty { null },
-                    songCount = alDto.songCount,
-                    duration = alDto.duration,
-                    thumbnailUrl = alDto.thumbnailUrl,
-                    savedAt = LocalDateTime.ofEpochSecond(savedAtSec, 0, ZoneOffset.UTC),
-                )
-            )
-        }
-        library.playlists.forEach { pDto ->
-            val songItems = pDto.songs.sortedBy { it.position }.map { sDto ->
-                com.ruben.spotitube.db.entities.PlaylistSongItem(
-                    id = sDto.id,
-                    title = sDto.title,
-                    artistName = sDto.artistName?.ifEmpty { null },
-                    thumbnailUrl = sDto.thumbnailUrl,
-                    duration = sDto.duration,
-                    albumId = sDto.albumId?.ifEmpty { null },
-                    albumName = sDto.albumName?.ifEmpty { null },
-                    explicit = sDto.explicit,
-                    setVideoId = sDto.setVideoId?.ifEmpty { null },
+        database.withTransaction {
+            library.favorites.forEach { sDto ->
+                val savedAtSec = if (sDto.savedAt > 1_000_000_000_000L) sDto.savedAt / 1000 else sDto.savedAt
+                database.insertSavedSong(
+                    SavedSongEntity(
+                        id = sDto.videoId,
+                        title = sDto.title,
+                        artistId = sDto.artistId.ifEmpty { null },
+                        artistName = sDto.artistName.ifEmpty { null },
+                        duration = sDto.duration.toInt(),
+                        thumbnailUrl = sDto.thumbnailUrl,
+                        albumId = sDto.albumId,
+                        albumName = sDto.albumName,
+                        savedAt = LocalDateTime.ofEpochSecond(savedAtSec, 0, ZoneOffset.UTC),
+                    )
                 )
             }
-            val parsedCreatedAt = runCatching { LocalDateTime.parse(pDto.createdAt) }.getOrNull()
-            database.insertSavedPlaylist(
-                SavedPlaylistEntity(
-                    id = pDto.id,
-                    name = pDto.name,
-                    browseId = pDto.browseId,
-                    isEditable = pDto.isEditable,
-                    thumbnailUrl = pDto.thumbnailUrl,
-                    songs = songItems,
-                    createdAt = parsedCreatedAt ?: LocalDateTime.now(),
+            library.artists.forEach { aDto ->
+                val savedAtSec = if (aDto.savedAt > 1_000_000_000_000L) aDto.savedAt / 1000 else aDto.savedAt
+                database.insertSavedArtist(
+                    SavedArtistEntity(
+                        id = aDto.id,
+                        name = aDto.name,
+                        thumbnailUrl = aDto.thumbnailUrl,
+                        channelId = aDto.channelId,
+                        savedAt = LocalDateTime.ofEpochSecond(savedAtSec, 0, ZoneOffset.UTC),
+                    )
                 )
-            )
+            }
+            library.albums.forEach { alDto ->
+                val savedAtSec = if (alDto.savedAt > 1_000_000_000_000L) alDto.savedAt / 1000 else alDto.savedAt
+                database.insertSavedAlbum(
+                    SavedAlbumEntity(
+                        id = alDto.id,
+                        title = alDto.title,
+                        artistId = alDto.artistId.ifEmpty { null },
+                        artistName = alDto.artistName.ifEmpty { null },
+                        songCount = alDto.songCount,
+                        duration = alDto.duration,
+                        thumbnailUrl = alDto.thumbnailUrl,
+                        savedAt = LocalDateTime.ofEpochSecond(savedAtSec, 0, ZoneOffset.UTC),
+                    )
+                )
+            }
+            library.playlists.forEach { pDto ->
+                val songItems = pDto.songs.sortedBy { it.position }.map { sDto ->
+                    com.ruben.spotitube.db.entities.PlaylistSongItem(
+                        id = sDto.id,
+                        title = sDto.title,
+                        artistName = sDto.artistName?.ifEmpty { null },
+                        thumbnailUrl = sDto.thumbnailUrl,
+                        duration = sDto.duration,
+                        albumId = sDto.albumId?.ifEmpty { null },
+                        albumName = sDto.albumName?.ifEmpty { null },
+                        explicit = sDto.explicit,
+                        setVideoId = sDto.setVideoId?.ifEmpty { null },
+                    )
+                }
+                val parsedCreatedAt = runCatching { LocalDateTime.parse(pDto.createdAt) }.getOrNull()
+                database.insertSavedPlaylist(
+                    SavedPlaylistEntity(
+                        id = pDto.id,
+                        name = pDto.name,
+                        browseId = pDto.browseId,
+                        isEditable = pDto.isEditable,
+                        thumbnailUrl = pDto.thumbnailUrl,
+                        songs = songItems,
+                        createdAt = parsedCreatedAt ?: LocalDateTime.now(),
+                    )
+                )
+            }
         }
-
     }
 
-    @Suppress("UNUSED_PARAMETER")
-    suspend fun handleLogout(ctx: Context = context): Boolean = withContext(Dispatchers.IO) {
-        try {
-            val pushSuccess = pushPayloadToCloud()
-            if (!pushSuccess || profilePushFailed) return@withContext false
+    suspend fun forceLogoutCleanup(ctx: Context = context) = withContext(Dispatchers.IO) {
+        authManager.clearAccountInfo()
+        com.ruben.spotitube.utils.SessionManager(ctx).logout()
+        database.clearAllTables()
+        SongItemMemoryCache.clear()
+        com.ruben.spotitube.utils.SimilarRecommendationsStore.clear(ctx)
+        context.filesDir.listFiles()?.filter { file ->
+            (file.name.startsWith("avatar") || file.name.startsWith("together_avatar")) && file.name.endsWith(".jpg")
+        }?.forEach { it.delete() }
+        context.dataStore.edit {
+            it.remove(AccountNameKey)
+            it.remove(AccountAvatarUriKey)
+            it.remove(TogetherDisplayNameKey)
+            it.remove(TogetherCustomAvatarUriKey)
+            it[InitialRestorePendingKey] = false
+        }
+    }
 
-            authManager.clearAccountInfo()
-            database.clearAllTables()
-            SongItemMemoryCache.clear()
-            context.filesDir.listFiles()?.filter { file ->
-                file.name.startsWith("avatar") && file.name.endsWith(".jpg")
-            }?.forEach { it.delete() }
-            context.filesDir.listFiles()?.filter { file ->
-                file.name.startsWith("together_avatar") && file.name.endsWith(".jpg")
-            }?.forEach { it.delete() }
-            context.dataStore.edit {
-                it.remove(AccountNameKey)
-                it.remove(AccountAvatarUriKey)
-                it.remove(TogetherDisplayNameKey)
-                it.remove(TogetherCustomAvatarUriKey)
+    suspend fun handleLogout(ctx: Context = context): LogoutResult = withContext(Dispatchers.IO) {
+        try {
+            val isRestorePending = context.dataStore.data.first()[InitialRestorePendingKey] ?: false
+            if (isRestorePending) {
+                Timber.w("SyncManager: Cannot logout automatically while initial restore is pending")
+                return@withContext LogoutResult.RESTORE_PENDING
             }
-            true
+
+            val pushSuccess = pushPayloadToCloud()
+            if (!pushSuccess || profilePushFailed) return@withContext LogoutResult.PUSH_FAILED
+
+            forceLogoutCleanup(ctx)
+            LogoutResult.SUCCESS
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             Timber.e(e, "SyncManager: Error in handleLogout")
-            false
+            LogoutResult.PUSH_FAILED
         }
     }
 
@@ -635,7 +720,8 @@ class SyncManager @Inject constructor(
             if (uid.isNullOrBlank()) return@withContext
 
             val db = getFirestore()
-            val part1Doc = db.collection("users").document("${uid}_part1").get().await()
+            val part1Ref = db.collection("users").document("${uid}_part1")
+            val part1Doc = getDocOrHandleFirestoreError(part1Ref)
             val hasProfileInPart1 = part1Doc.exists() && listOf(
                 "name",
                 "photoBase64",
@@ -645,7 +731,8 @@ class SyncManager @Inject constructor(
             val doc = if (hasProfileInPart1) {
                 part1Doc
             } else {
-                db.collection("users").document("${uid}_profile").get().await()
+                val profileRef = db.collection("users").document("${uid}_profile")
+                getDocOrHandleFirestoreError(profileRef)
             }
             if (doc.exists()) {
                 val name = doc.getString("name") ?: ""
@@ -688,6 +775,9 @@ class SyncManager @Inject constructor(
                 }
             }
         } catch (e: Exception) {
+            if (e is CloudAccessException || e is SessionExpiredException || e is CancellationException) {
+                throw e
+            }
             Timber.w(e, "SyncManager: Error restoring profile")
         }
     }
@@ -806,7 +896,6 @@ class SyncManager @Inject constructor(
         withContext(Dispatchers.IO) {
             database.insertSavedPlaylist(playlist)
         }
-        Timber.d("[LOCAL_SAVE_DEBUG] New playlist created in Room: $name (ID: $id)")
         return id
     }
 
@@ -829,7 +918,6 @@ class SyncManager @Inject constructor(
             }
             if (items.isNotEmpty()) {
                 database.addSongsToPlaylist(playlistId, items)
-                Timber.d("[LOCAL_SAVE_DEBUG] Added ${items.size} songs from album $albumId to playlist $playlistId")
             }
         }
     }

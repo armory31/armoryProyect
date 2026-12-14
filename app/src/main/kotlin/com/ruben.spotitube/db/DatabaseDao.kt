@@ -4,8 +4,6 @@
  * Licensed Under GPL-3.0 | see git history for contributors
  */
 
-
-
 package com.ruben.spotitube.db
 
 import androidx.room.Dao
@@ -31,6 +29,10 @@ import com.ruben.spotitube.db.entities.DownloadOriginEntity
 import com.ruben.spotitube.db.entities.DownloadedOriginRow
 import com.ruben.spotitube.db.entities.DownloadedSongEntity
 import com.ruben.spotitube.db.entities.FormatEntity
+import com.ruben.spotitube.db.entities.HistoryAlbumEntity
+import com.ruben.spotitube.db.entities.HistoryArtistEntity
+import com.ruben.spotitube.db.entities.HistoryPlaylistEntity
+import com.ruben.spotitube.db.entities.HistorySongEntity
 import com.ruben.spotitube.db.entities.LyricsEntity
 import com.ruben.spotitube.db.entities.PlayCountEntity
 import com.ruben.spotitube.db.entities.Playlist
@@ -50,6 +52,7 @@ import com.ruben.spotitube.extensions.toSQLiteQuery
 import com.ruben.spotitube.innertube.pages.AlbumPage
 import com.ruben.spotitube.innertube.pages.ArtistPage
 import com.ruben.spotitube.models.MediaMetadata
+import com.ruben.spotitube.models.toSong
 import com.ruben.spotitube.sync.LibrarySummary
 import com.ruben.spotitube.ui.utils.resize
 import kotlinx.coroutines.Dispatchers
@@ -188,13 +191,6 @@ interface DatabaseDao {
     fun artistAlbumsPreview(artistId: String, previewSize: Int = 6): Flow<List<Album>> = getSavedAlbumsByArtistPreview(artistId, previewSize).map { savedList ->
         savedList.map { it.toAlbum() }
     }.flowOn(Dispatchers.IO)
-
-    @Query("SELECT sum(count) from playCount WHERE song = :songId")
-    fun getLifetimePlayCount(songId: String?): Flow<Int>
-    @Query("SELECT sum(count) from playCount WHERE song = :songId AND year = :year")
-    fun getPlayCountByYear(songId: String?, year: Int): Flow<Int>
-    @Query("SELECT count from playCount WHERE song = :songId AND year = :year AND month = :month")
-    fun getPlayCountByMonth(songId: String?, year: Int, month: Int): Flow<Int>
 
     fun forgottenFavorites(now: Long = System.currentTimeMillis()): Flow<List<Song>> = allSavedSongs().map { list -> list.map { it.toSong() } }
 
@@ -585,6 +581,15 @@ interface DatabaseDao {
     @Transaction
     @Query("DELETE FROM search_history")
     fun clearSearchHistory()
+
+    @Query("SELECT sum(count) from playCount WHERE song = :songId")
+    fun getLifetimePlayCount(songId: String?): Flow<Int>
+
+    @Query("SELECT sum(count) from playCount WHERE song = :songId AND year = :year")
+    fun getPlayCountByYear(songId: String?, year: Int): Flow<Int>
+
+    @Query("SELECT count from playCount WHERE song = :songId AND year = :year AND month = :month")
+    fun getPlayCountByMonth(songId: String?, year: Int, month: Int): Flow<Int>
 
     @Query("UPDATE playCount SET count = count + 1 WHERE song = :songId AND year = :year AND month = :month")
     suspend fun incrementPlayCount(songId: String, year: Int, month: Int)
@@ -1005,4 +1010,123 @@ interface DatabaseDao {
     @Query("SELECT * FROM download_origin WHERE originType = :type AND originId = :originId LIMIT 1")
     fun downloadOriginInfo(type: String, originId: String): Flow<DownloadOriginEntity?>
 
+    // --- Historial ---
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    fun insertHistorySong(historySong: HistorySongEntity)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    fun insertHistoryArtist(historyArtist: HistoryArtistEntity)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    fun insertHistoryAlbum(historyAlbum: HistoryAlbumEntity)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    fun insertHistoryPlaylist(historyPlaylist: HistoryPlaylistEntity)
+
+    @Query("SELECT * FROM historialsong ORDER BY playedAt DESC")
+    fun allHistorySongs(): Flow<List<HistorySongEntity>>
+
+    @Query("SELECT * FROM historialartist ORDER BY playedAt DESC")
+    fun allHistoryArtists(): Flow<List<HistoryArtistEntity>>
+
+    @Query("SELECT * FROM historialalbum ORDER BY playedAt DESC")
+    fun allHistoryAlbums(): Flow<List<HistoryAlbumEntity>>
+
+    @Query("SELECT * FROM historialplaylist ORDER BY playedAt DESC")
+    fun allHistoryPlaylists(): Flow<List<HistoryPlaylistEntity>>
+
+    @Query("DELETE FROM historialsong WHERE playedAt = :playedAt AND songId = :songId")
+    fun deleteHistorySong(playedAt: Long, songId: String)
+
+    fun firstEvent(): Flow<HistorySongEntity?> = allHistorySongs().map { it.lastOrNull() }
+
+    @Query("DELETE FROM historialsong")
+    fun clearListenHistory()
+
+    fun getArtistByIdBlocking(artistId: String): SavedArtistEntity? = kotlinx.coroutines.runBlocking { getSavedArtist(artistId) }
+    fun getAlbumByIdBlocking(albumId: String): SavedAlbumEntity? = kotlinx.coroutines.runBlocking { getSavedAlbum(albumId) }
+
+    @Query("""SELECT songId AS id, COUNT(*) AS songCountListened, COALESCE(SUM(playTimeMs),0) AS timeListened
+FROM historialsong WHERE playedAt BETWEEN :fromTimeStamp AND :toTimeStamp
+GROUP BY songId ORDER BY timeListened DESC LIMIT :limit OFFSET :offset""")
+    fun mostPlayedSongStatsRaw(fromTimeStamp: Long, toTimeStamp: Long, limit: Int, offset: Int): Flow<List<com.ruben.spotitube.db.entities.SongStatRow>>
+
+    fun mostPlayedSongsStats(fromTimeStamp: Long, limit: Int = 20, offset: Int = 0, toTimeStamp: Long? = null): Flow<List<com.ruben.spotitube.db.entities.SongStatRow>>
+      = mostPlayedSongStatsRaw(fromTimeStamp, toTimeStamp ?: LocalDateTime.now().toInstant(ZoneOffset.UTC).toEpochMilli(), if (limit >= 0) limit else Int.MAX_VALUE, offset)
+
+    fun mostPlayedSongs(fromTimeStamp: Long, limit: Int = 6, offset: Int = 0, toTimeStamp: Long? = null): Flow<List<Song>>
+        = mostPlayedSongsStats(fromTimeStamp, limit, offset, toTimeStamp).map { rows ->
+            val meta = com.ruben.spotitube.utils.SongMetadataLoader.resolve(rows.map { it.id })
+            rows.mapNotNull { row -> meta[row.id]?.toSong() }
+        }.flowOn(Dispatchers.IO)
+
+    fun mostPlayedArtists(fromTimeStamp: Long, limit: Int = 6, offset: Int = 0, toTimeStamp: Long? = null): Flow<List<Artist>>
+        = mostPlayedSongsStats(fromTimeStamp, limit = 200, offset = 0, toTimeStamp = toTimeStamp).map { rows ->
+            val songMap = com.ruben.spotitube.utils.SongMetadataLoader.resolve(rows.map { it.id })
+            val artistCounts = mutableMapOf<String, Pair<Int, Long>>()
+            rows.forEach { row ->
+                val songItem = songMap[row.id] ?: return@forEach
+                val artistId = songItem.artists.firstOrNull()?.id?.takeIf { it.isNotBlank() } ?: return@forEach
+                val current = artistCounts[artistId] ?: Pair(0, 0L)
+                artistCounts[artistId] = Pair(current.first + row.songCountListened, current.second + row.timeListened)
+            }
+            val artistIds = artistCounts.keys.toList()
+            val artistMetaMap = com.ruben.spotitube.utils.SongMetadataLoader.resolveArtists(artistIds)
+            artistCounts.mapNotNull { (artistId, stats) ->
+                val meta = artistMetaMap[artistId]
+                val sampleSong = songMap.values.firstOrNull { it.artists.firstOrNull()?.id == artistId }
+                val name = meta?.name ?: sampleSong?.artists?.firstOrNull()?.name ?: artistId
+                val thumb = meta?.thumbnailUrl ?: sampleSong?.thumbnail
+                Artist(
+                    artist = SavedArtistEntity(
+                        id = artistId,
+                        name = name,
+                        thumbnailUrl = thumb,
+                    ),
+                    songCount = stats.first,
+                    timeListened = (stats.second / 1000L).toInt(),
+                )
+            }.filter { it.artist.isYouTubeArtist }
+             .sortedByDescending { it.songCount }
+             .drop(offset)
+             .let { if (limit >= 0) it.take(limit) else it }
+        }.flowOn(Dispatchers.IO)
+
+    fun mostPlayedAlbums(fromTimeStamp: Long, limit: Int = 6, offset: Int = 0, toTimeStamp: Long? = null): Flow<List<Album>>
+        = mostPlayedSongsStats(fromTimeStamp, limit = 200, offset = 0, toTimeStamp = toTimeStamp).map { rows ->
+            val songMap = com.ruben.spotitube.utils.SongMetadataLoader.resolve(rows.map { it.id })
+            val albumCounts = mutableMapOf<String, Pair<Int, Long>>()
+            rows.forEach { row ->
+                val songItem = songMap[row.id] ?: return@forEach
+                val albumId = songItem.album?.id?.takeIf { it.isNotBlank() } ?: return@forEach
+                val current = albumCounts[albumId] ?: Pair(0, 0L)
+                albumCounts[albumId] = Pair(current.first + row.songCountListened, current.second + row.timeListened)
+            }
+            val albumIds = albumCounts.keys.toList()
+            val albumMetaMap = com.ruben.spotitube.utils.SongMetadataLoader.resolveAlbums(albumIds)
+            albumCounts.mapNotNull { (albumId, stats) ->
+                val meta = albumMetaMap[albumId]
+                val sampleSong = songMap.values.firstOrNull { it.album?.id == albumId }
+                val title = meta?.title ?: sampleSong?.album?.name ?: albumId
+                val thumb = meta?.thumbnailUrl ?: sampleSong?.thumbnail
+                val artistId = sampleSong?.artists?.firstOrNull()?.id
+                val artistName = meta?.artistName ?: sampleSong?.artists?.firstOrNull()?.name
+                Album(
+                    album = SavedAlbumEntity(
+                        id = albumId,
+                        title = title,
+                        artistId = artistId,
+                        artistName = artistName,
+                        thumbnailUrl = thumb,
+                    ),
+                    artists = listOfNotNull(
+                        artistId?.let { SavedArtistEntity(id = it, name = artistName ?: "") }
+                    ),
+                    songCountListened = stats.first,
+                    timeListened = stats.second,
+                )
+            }.sortedByDescending { it.songCountListened ?: 0 }
+             .drop(offset)
+             .let { if (limit >= 0) it.take(limit) else it }
+        }.flowOn(Dispatchers.IO)
 }

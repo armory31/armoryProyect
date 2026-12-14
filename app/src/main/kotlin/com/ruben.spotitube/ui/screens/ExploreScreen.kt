@@ -60,6 +60,9 @@ import com.ruben.spotitube.ui.screens.search.OnlineSearchScreen
 fun ExploreScreen(
     navController: NavController,
     initialSearchType: String? = null,
+    isDownloadMode: Boolean = false,
+    addToPlaylistId: String? = null,
+    onlineAddViewModel: com.ruben.spotitube.viewmodels.OnlineAddViewModel = androidx.hilt.navigation.compose.hiltViewModel(),
 ) {
     androidx.compose.runtime.LaunchedEffect(Unit) {
         com.ruben.spotitube.utils.PerfTiming.onTabComposedWithData(Screens.Explore.route, hasData = true)
@@ -164,8 +167,8 @@ fun ExploreScreen(
             }
         }
 
-        // Fila de accesos rápidos a pantallas de descubrimiento
-        if (textFieldValue.text.isEmpty()) {
+        // Fila de accesos rápidos a pantallas de descubrimiento (Ocultos en modo descarga y modo añadir)
+        if (textFieldValue.text.isEmpty() && !isDownloadMode && addToPlaylistId == null) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -196,6 +199,9 @@ fun ExploreScreen(
                 onSearch = onSearch,
                 onDismiss = { focusManager.clearFocus() },
                 initialSearchType = initialSearchType,
+                isDownloadMode = isDownloadMode,
+                addToPlaylistId = addToPlaylistId,
+                onlineAddViewModel = onlineAddViewModel,
             )
         }
     }

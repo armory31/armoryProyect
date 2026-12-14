@@ -5,6 +5,7 @@
  */
 
 package com.ruben.spotitube.ui.screens.settings
+import com.ruben.spotitube.AppTypography
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -188,12 +189,12 @@ fun UpdateScreen(
                             Column(Modifier.weight(1f)) {
                                 Text(
                                     text = stringResource(R.string.current_version),
-                                    style = MaterialTheme.typography.labelMedium,
+                                    style = AppTypography.labelStyle,
                                     color = ArmoryColors.TextMuted
                                 )
                                 Text(
                                     text = BuildConfig.VERSION_NAME,
-                                    style = MaterialTheme.typography.titleMedium,
+                                    style = AppTypography.titleStyle,
                                     fontWeight = FontWeight.Bold,
                                     color = ArmoryColors.TextPrimary,
                                 )
@@ -202,7 +203,7 @@ fun UpdateScreen(
                                         Spacer(Modifier.height(2.dp))
                                         Text(
                                             text = stringResource(R.string.latest_version_format, latest),
-                                            style = MaterialTheme.typography.bodySmall,
+                                            style = AppTypography.captionStyle,
                                             color = ArmoryColors.Gold1
                                         )
                                     }
@@ -231,7 +232,7 @@ fun UpdateScreen(
                                 else -> "" to ArmoryColors.TextPrimary
                             }
                             Spacer(Modifier.height(8.dp))
-                            Text(text = msg, style = MaterialTheme.typography.bodySmall, color = color)
+                            Text(text = msg, style = AppTypography.captionStyle, color = color)
                         }
                     }
                 }
@@ -315,21 +316,21 @@ private fun UpdateAvailableDialog(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                     Column {
-                        Text("Instalada", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(BuildConfig.VERSION_NAME, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                        Text("Instalada", style = AppTypography.captionStyle, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(BuildConfig.VERSION_NAME, style = AppTypography.bodyStyle, fontWeight = FontWeight.Bold)
                     }
                     Column {
-                        Text("Disponible", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(info.versionName, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                        Text("Disponible", style = AppTypography.captionStyle, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(info.versionName, style = AppTypography.bodyStyle, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                     }
                 }
                 if (!info.releaseNotes.isNullOrBlank()) {
                     HorizontalDivider()
-                    Text("Novedades", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                    Text("Novedades", style = AppTypography.labelStyle, fontWeight = FontWeight.SemiBold)
                     val notes = info.releaseNotes.let { if (it.length > 300) it.take(300) + "…" else it }
                     Text(
                         text = notes,
-                        style = MaterialTheme.typography.bodySmall,
+                        style = AppTypography.captionStyle,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.height(120.dp).verticalScroll(rememberScrollState())
                     )

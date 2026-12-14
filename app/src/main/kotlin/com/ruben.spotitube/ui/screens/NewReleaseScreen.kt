@@ -7,6 +7,7 @@
 @file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
 
 package com.ruben.spotitube.ui.screens
+import com.ruben.spotitube.AppTypography
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
@@ -158,7 +159,7 @@ fun NewReleaseScreen(
                     label = {
                         Text(
                             text = summaryText,
-                            style = MaterialTheme.typography.labelMedium
+                            style = AppTypography.labelStyle
                         )
                     },
                     leadingIcon = {
@@ -292,7 +293,7 @@ private fun NewReleaseGroupsContent(
                 categories.forEach { (titleRes, items) ->
                     Text(
                         text = stringResource(titleRes),
-                        style = MaterialTheme.typography.labelLarge,
+                        style = AppTypography.labelStyle,
                         modifier = Modifier.padding(start = 20.dp, top = 8.dp, bottom = 4.dp)
                     )
 
@@ -357,7 +358,7 @@ private fun NewReleaseLoadingState(
                 )
                 Text(
                     text = stringResource(R.string.loading_new_releases),
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = AppTypography.sectionStyle,
                     fontWeight = FontWeight.Bold,
                 )
             }
@@ -410,21 +411,21 @@ private fun NewReleaseErrorState(
 
                 Text(
                     text = stringResource(R.string.new_releases_error_title),
-                    style = MaterialTheme.typography.headlineMedium,
+                    style = AppTypography.sectionStyle,
                     fontWeight = FontWeight.ExtraBold,
                     textAlign = TextAlign.Center,
                 )
 
                 Text(
                     text = stringResource(R.string.new_releases_error_desc),
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = AppTypography.bodyStyle,
                     textAlign = TextAlign.Center,
                 )
 
                 if (message.isNotBlank()) {
                     Text(
                         text = message,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = AppTypography.bodyStyle,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.padding(top = 8.dp),
                     )
@@ -443,7 +444,7 @@ private fun NewReleaseErrorState(
                 ) {
                     Text(
                         text = stringResource(R.string.retry),
-                        style = MaterialTheme.typography.labelLarge,
+                        style = AppTypography.labelStyle,
                         fontWeight = FontWeight.Bold,
                     )
                 }
@@ -496,14 +497,14 @@ private fun NewReleaseEmptyState(
 
                 Text(
                     text = stringResource(R.string.no_releases_found),
-                    style = MaterialTheme.typography.headlineMedium,
+                    style = AppTypography.sectionStyle,
                     fontWeight = FontWeight.ExtraBold,
                     textAlign = TextAlign.Center,
                 )
 
                 Text(
                     text = stringResource(R.string.new_releases_empty_desc),
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = AppTypography.bodyStyle,
                     textAlign = TextAlign.Center,
                 )
 
@@ -520,7 +521,7 @@ private fun NewReleaseEmptyState(
                 ) {
                     Text(
                         text = stringResource(R.string.refresh),
-                        style = MaterialTheme.typography.labelLarge,
+                        style = AppTypography.labelStyle,
                         fontWeight = FontWeight.Bold,
                     )
                 }

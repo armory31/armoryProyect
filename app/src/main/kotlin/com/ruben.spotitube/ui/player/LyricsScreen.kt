@@ -7,6 +7,7 @@
 
 
 package com.ruben.spotitube.ui.player
+import com.ruben.spotitube.AppTypography
 
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
@@ -325,11 +326,11 @@ fun LyricsScreen(
                         ) {
                             Text(
                                 text = stringResource(R.string.now_playing),
-                                style = MaterialTheme.typography.titleMedium,
+                                style = AppTypography.titleStyle,
                             )
                             Text(
                                 text = mediaMetadata.title,
-                                style = MaterialTheme.typography.bodyMedium,
+                                style = AppTypography.bodyStyle,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -436,12 +437,12 @@ fun LyricsScreen(
                             ) {
                                 Text(
                                     text = makeTimeString(sliderPosition ?: position),
-                                    style = MaterialTheme.typography.bodySmall,
+                                    style = AppTypography.captionStyle,
                                     color = ArmoryColors.Gold1.copy(alpha = 0.8f)
                                 )
                                 Text(
                                     text = if (duration != C.TIME_UNSET) makeTimeString(duration) else "",
-                                    style = MaterialTheme.typography.bodySmall,
+                                    style = AppTypography.captionStyle,
                                      color = ArmoryColors.Gold1.copy(alpha = 0.8f)
                                 )
                             }
@@ -646,11 +647,11 @@ fun LyricsScreen(
                         ) {
                             Text(
                                 text = stringResource(R.string.now_playing),
-                                style = MaterialTheme.typography.titleMedium,
+                                style = AppTypography.titleStyle,
                             )
                             Text(
                                 text = mediaMetadata.title,
-                                style = MaterialTheme.typography.bodyMedium,
+                                style = AppTypography.bodyStyle,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -739,12 +740,12 @@ fun LyricsScreen(
                         ) {
                             Text(
                                 text = makeTimeString(sliderPosition ?: position),
-                                style = MaterialTheme.typography.bodySmall,
+                                style = AppTypography.captionStyle,
                                 color = ArmoryColors.Gold1.copy(alpha = 0.8f)
                             )
                             Text(
                                 text = if (duration != C.TIME_UNSET) makeTimeString(duration) else "",
-                                style = MaterialTheme.typography.bodySmall,
+                                style = AppTypography.captionStyle,
                                 color = ArmoryColors.Gold1.copy(alpha = 0.8f)
                             )
                         }

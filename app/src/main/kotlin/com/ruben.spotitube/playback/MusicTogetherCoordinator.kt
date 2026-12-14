@@ -41,8 +41,10 @@ import com.ruben.spotitube.utils.reportException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import timber.log.Timber
@@ -97,6 +99,20 @@ class MusicTogetherCoordinator(
 
     @Volatile
     private var togetherPendingGuestControl: TogetherPendingGuestControl? = null
+
+    @Volatile
+    private var togetherLastAppliedRoomState: TogetherRoomState? = null
+
+    private var togetherGuestSyncJob: Job? = null
+
+    @Volatile
+    private var togetherLastLoopSeekAtElapsedMs: Long = 0L
+
+    @Volatile
+    private var togetherSavedUserSpeed: Float? = null
+
+    val isTogetherAdjustingSpeed: Boolean
+        get() = togetherSavedUserSpeed != null
 
     private val togetherHostId: String = "host"
     private var lastTogetherNoticeAtElapsedMs: Long = 0L
@@ -691,12 +707,130 @@ class MusicTogetherCoordinator(
         }
     }
 
+    private fun setPlaybackSpeed(p: ExoPlayer, speed: Float) {
+        if (togetherSavedUserSpeed == null) {
+            togetherSavedUserSpeed = p.playbackParameters.speed
+        }
+        if (p.playbackParameters.speed != speed) {
+            p.setPlaybackSpeed(speed)
+        }
+    }
+
+    private fun resetPlaybackSpeed(p: ExoPlayer) {
+        val saved = togetherSavedUserSpeed ?: return
+        togetherSavedUserSpeed = null
+        if (p.playbackParameters.speed != saved) {
+            p.setPlaybackSpeed(saved)
+        }
+    }
+
+    private fun computeTargetPos(state: TogetherRoomState, serverNow: Long?): Long {
+        if (serverNow == null || serverNow <= 0L) return state.positionMs.coerceAtLeast(0L)
+        val hostSampleTime = if (state.hostSentAtServerMs > 0L) state.hostSentAtServerMs else state.sentAtServerMs
+        if (hostSampleTime <= 0L) return state.positionMs.coerceAtLeast(0L)
+        val elapsed = (serverNow - hostSampleTime).coerceIn(0L, 6000L)
+        return if (state.isPlaying) (state.positionMs + elapsed).coerceAtLeast(0L) else state.positionMs.coerceAtLeast(0L)
+    }
+
+    private fun loopSeekTo(p: ExoPlayer, targetPos: Long) {
+        isTogetherApplyingRemote = true
+        togetherSuppressEchoUntilElapsedMs = android.os.SystemClock.elapsedRealtime() + 450L
+        try {
+            p.seekTo(targetPos)
+        } finally {
+            isTogetherApplyingRemote = false
+        }
+    }
+
+    private fun startGuestSyncLoop() {
+        val existingJob = togetherGuestSyncJob
+        if (existingJob != null && existingJob.isActive) return
+
+        togetherGuestSyncJob = ioScope().launch(SilentHandler) {
+            while (isActive) {
+                val state = togetherLastAppliedRoomState
+                val client = togetherClient
+                if (state != null && client != null && isTogetherGuestSession()) {
+                    val serverNow = client.serverNowMs()
+                    if (serverNow == null) {
+                        withContext(Dispatchers.Main) { resetPlaybackSpeed(player()) }
+                    } else {
+                        val hostSampleTime = if (state.hostSentAtServerMs > 0L) state.hostSentAtServerMs else state.sentAtServerMs
+                        val isStale = hostSampleTime > 0L && (serverNow - hostSampleTime) > 6000L && state.isPlaying
+
+                        if (isStale) {
+                            withContext(Dispatchers.Main) { resetPlaybackSpeed(player()) }
+                        } else {
+                            withContext(Dispatchers.Main) {
+                                val p = player()
+                                val now = android.os.SystemClock.elapsedRealtime()
+
+                                val targetPos = computeTargetPos(state, serverNow)
+
+                                val pending = togetherPendingGuestControl
+                                val indexMismatch = p.currentMediaItemIndex != state.currentIndex
+                                val playStateMismatch = p.playWhenReady != state.isPlaying
+                                val playerNotReady = p.playbackState == Player.STATE_IDLE ||
+                                    p.playbackState == Player.STATE_BUFFERING ||
+                                    p.playbackState == Player.STATE_ENDED
+
+                                val shouldSkip = pending != null || indexMismatch || playStateMismatch || playerNotReady
+
+                                if (shouldSkip) {
+                                    resetPlaybackSpeed(p)
+                                } else {
+                                    if (!state.isPlaying) {
+                                        resetPlaybackSpeed(p)
+                                        val drift = kotlin.math.abs(p.currentPosition - targetPos)
+                                        if (drift > 200L && now - togetherLastLoopSeekAtElapsedMs >= 2000L) {
+                                            togetherLastLoopSeekAtElapsedMs = now
+                                            loopSeekTo(p, targetPos)
+                                        }
+                                    } else {
+                                        val drift = targetPos - p.currentPosition
+                                        val absDrift = kotlin.math.abs(drift)
+
+                                        when {
+                                            absDrift > 1000L -> {
+                                                if (now - togetherLastLoopSeekAtElapsedMs >= 2000L) {
+                                                    togetherLastLoopSeekAtElapsedMs = now
+                                                    loopSeekTo(p, targetPos)
+                                                } else {
+                                                    val targetSpeed = if (drift > 0L) 1.05f else 0.95f
+                                                    setPlaybackSpeed(p, targetSpeed)
+                                                }
+                                            }
+                                            drift > 20L -> {
+                                                val targetSpeed = if (drift > 300L) 1.05f else 1.03f
+                                                setPlaybackSpeed(p, targetSpeed)
+                                            }
+                                            drift < -20L -> {
+                                                val targetSpeed = if (drift < -300L) 0.95f else 0.97f
+                                                setPlaybackSpeed(p, targetSpeed)
+                                            }
+                                            absDrift <= 15L -> {
+                                                resetPlaybackSpeed(p)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                delay(500.milliseconds)
+            }
+        }
+    }
+
     private suspend fun buildTogetherRoomState(
         sessionId: String,
         hostId: String,
     ): TogetherRoomState {
         val p = player()
         return withContext(Dispatchers.Main) {
+            val hostNow = togetherOnlineHost?.serverNowMs() ?: 0L
+            val currentPos = p.currentPosition.coerceAtLeast(0L)
             val tracks =
                 p.mediaItems.mapNotNull { it.metadata }.map { meta ->
                     TogetherTrack(
@@ -719,10 +853,11 @@ class MusicTogetherCoordinator(
                 queueHash = queueHash,
                 currentIndex = p.currentMediaItemIndex.coerceAtLeast(0),
                 isPlaying = p.playWhenReady && p.playbackState != Player.STATE_ENDED,
-                positionMs = p.currentPosition.coerceAtLeast(0L),
+                positionMs = currentPos,
                 repeatMode = p.repeatMode,
                 shuffleEnabled = p.shuffleModeEnabled,
                 sentAtServerMs = 0L,
+                hostSentAtServerMs = hostNow,
             )
         }
     }
@@ -756,13 +891,29 @@ class MusicTogetherCoordinator(
         val sentAt = state.sentAtServerMs
         if (sentAt > 0L && lastSentAt > 0L && sentAt <= lastSentAt) return
 
-        val serverNow = togetherClient?.serverNowMs() ?: System.currentTimeMillis()
-        val delta = (serverNow - state.sentAtServerMs).coerceIn(0L, 6000L)
-        val targetPos =
-            if (state.isPlaying) (state.positionMs + delta).coerceAtLeast(0L) else state.positionMs.coerceAtLeast(0L)
+        val serverNow = togetherClient?.serverNowMs()
+
+        if (serverNow != null) {
+            val prev = togetherLastAppliedRoomState
+            if (prev != null) {
+                val newTargetAtServerNow = computeTargetPos(state, serverNow)
+                val prevTargetAtServerNow = computeTargetPos(prev, serverNow)
+                if (kotlin.math.abs(newTargetAtServerNow - prevTargetAtServerNow) > 1000L) {
+                    togetherLastLoopSeekAtElapsedMs = 0L
+                }
+            }
+        }
+
+        togetherLastAppliedRoomState = state
+
+        val targetPos = computeTargetPos(state, serverNow)
 
         val p = player()
         withContext(Dispatchers.Main) {
+            if (togetherSelfParticipantId == null || togetherClient == null) {
+                togetherLastAppliedRoomState = null
+                return@withContext
+            }
             isTogetherApplyingRemote = true
             togetherSuppressEchoUntilElapsedMs = android.os.SystemClock.elapsedRealtime() + 450L
             try {
@@ -780,6 +931,8 @@ class MusicTogetherCoordinator(
 
                 if (desiredItems.isNotEmpty() && needsRebuild) {
                     togetherLastAppliedQueueHash = desiredHash.ifBlank { localHash }
+                    togetherLastLoopSeekAtElapsedMs = 0L
+                    resetPlaybackSpeed(p)
                     val startIndex = state.currentIndex.coerceIn(0, desiredItems.lastIndex)
                     val queue = ListQueue(
                         title = context.getString(R.string.music_player),
@@ -789,7 +942,7 @@ class MusicTogetherCoordinator(
                     )
                     onRemoteQueueReplaced(queue)
                     p.setMediaItems(desiredItems, startIndex, targetPos)
-                    p.prepare()
+                    if (p.playbackState == Player.STATE_IDLE) p.prepare()
                     p.repeatMode = state.repeatMode
                     p.shuffleModeEnabled = state.shuffleEnabled
                     p.playWhenReady = state.isPlaying
@@ -803,8 +956,10 @@ class MusicTogetherCoordinator(
                             p.playWhenReady != state.isPlaying
 
                     if (indexChanged) {
+                        togetherLastLoopSeekAtElapsedMs = 0L
+                        resetPlaybackSpeed(p)
                         p.seekTo(index.coerceAtMost(p.mediaItemCount - 1), targetPos)
-                        p.prepare()
+                        if (p.playbackState == Player.STATE_IDLE) p.prepare()
                         p.playWhenReady = state.isPlaying
                     } else if (stateChanged) {
                         if (p.repeatMode != state.repeatMode) p.repeatMode = state.repeatMode
@@ -812,21 +967,17 @@ class MusicTogetherCoordinator(
                         if (p.playWhenReady != state.isPlaying) {
                             p.playWhenReady = state.isPlaying
                             val drift = kotlin.math.abs(p.currentPosition - targetPos)
-                            if (drift > 100) {
+                            if (drift > 100L) {
                                 p.seekTo(targetPos)
-                                p.prepare()
+                                if (p.playbackState == Player.STATE_IDLE) p.prepare()
                             }
                         }
-                    } else {
-                        val drift = kotlin.math.abs(p.currentPosition - targetPos)
-                        val seekThreshold = 1500L
-                        val threshold = if (state.isPlaying) seekThreshold else 200L
-
-                        if (drift > threshold) {
-                            p.seekTo(targetPos)
-                            p.prepare()
-                        }
                     }
+
+                    if (p.mediaItemCount > 0 && p.playbackState == Player.STATE_IDLE && p.playerError == null) {
+                        p.prepare()
+                    }
+
                     togetherLastRemoteAppliedIndex = index
                 }
                 togetherLastRemoteAppliedPlayWhenReady = state.isPlaying
@@ -843,9 +994,17 @@ class MusicTogetherCoordinator(
                 isTogetherApplyingRemote = false
             }
         }
+
+        if (togetherSelfParticipantId == null || togetherClient == null) {
+            togetherLastAppliedRoomState = null
+            return
+        }
+
+        startGuestSyncLoop()
     }
 
     suspend fun stopTogetherInternal() {
+        togetherSelfParticipantId = null
         stopAvatarsListener()
         togetherBroadcastJob?.cancel()
         togetherBroadcastJob = null
@@ -856,7 +1015,23 @@ class MusicTogetherCoordinator(
         togetherClientEventsJob?.cancel()
         togetherClientEventsJob = null
 
-        togetherSelfParticipantId = null
+        val syncJob = togetherGuestSyncJob
+        togetherGuestSyncJob = null
+        syncJob?.cancelAndJoin()
+
+        togetherLastAppliedRoomState = null
+        togetherLastLoopSeekAtElapsedMs = 0L
+
+        try {
+            val p = player()
+            withContext(Dispatchers.Main) {
+                resetPlaybackSpeed(p)
+            }
+        } catch (_: Throwable) {
+        } finally {
+            togetherSavedUserSpeed = null
+        }
+
         togetherLastAppliedQueueHash = null
         isTogetherApplyingRemote = false
         togetherSuppressEchoUntilElapsedMs = 0L
