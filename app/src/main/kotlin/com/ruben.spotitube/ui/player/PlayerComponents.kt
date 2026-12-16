@@ -5,10 +5,7 @@
  */
 
 package com.ruben.spotitube.ui.player
-import com.ruben.spotitube.AppTypography
-import com.ruben.spotitube.ui.LocalDatabase
-import com.ruben.spotitube.PlayerSliderColors
-import com.ruben.spotitube.ArmoryGradients
+
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -16,7 +13,6 @@ import android.widget.Toast
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -24,7 +20,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
@@ -42,31 +37,20 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import com.ruben.spotitube.ui.LocalLibraryStateHolder
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -76,42 +60,49 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.core.net.toUri
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.Player.STATE_ENDED
 import androidx.navigation.NavController
+import androidx.window.core.layout.WindowWidthSizeClass
 import coil3.compose.AsyncImage
+import com.ruben.spotitube.AppTypography
 import com.ruben.spotitube.ArmoryColors
+import com.ruben.spotitube.ArmoryGradients
+import com.ruben.spotitube.PlayerSliderColors
 import com.ruben.spotitube.R
 import com.ruben.spotitube.constants.PlayerBackgroundStyle
-import com.ruben.spotitube.constants.PlayerDesignStyle
 import com.ruben.spotitube.constants.PlayerHorizontalPadding
 import com.ruben.spotitube.constants.SliderStyle
-import com.ruben.spotitube.db.entities.FormatEntity
 import com.ruben.spotitube.extensions.togglePlayPause
 import com.ruben.spotitube.extensions.toggleRepeatMode
+import com.ruben.spotitube.extensions.toggleShuffleMode
 import com.ruben.spotitube.models.MediaMetadata
 import com.ruben.spotitube.playback.PlayerConnection
+import com.ruben.spotitube.ui.LocalLibraryStateHolder
 import com.ruben.spotitube.ui.component.BottomSheetPageState
 import com.ruben.spotitube.ui.component.BottomSheetState
 import com.ruben.spotitube.ui.component.MenuState
 import com.ruben.spotitube.ui.component.PlayerSliderTrack
-import com.ruben.spotitube.ui.component.ResizableIconButton
 import com.ruben.spotitube.ui.menu.PlayerMenu
 import com.ruben.spotitube.ui.theme.PlayerBackgroundColorUtils
 import com.ruben.spotitube.ui.utils.ShowMediaInfo
 import com.ruben.spotitube.ui.utils.highRes
 import com.ruben.spotitube.utils.makeTimeString
+import com.ruben.spotitube.utils.shareItem
+import kotlin.math.PI
+import kotlin.math.floor
+import kotlin.math.sin
 import me.saket.squiggles.SquigglySlider
-import androidx.core.net.toUri
-import com.ruben.spotitube.innertube.YouTube
-import com.ruben.spotitube.innertube.models.ArtistItem
 
 @Composable
 fun PlayerTitleSection(
@@ -138,7 +129,6 @@ fun PlayerTitleSection(
                 Modifier
                     .basicMarquee()
                     .combinedClickable(
-                        enabled = true,
                         indication = null,
                         interactionSource = remember { MutableInteractionSource() },
                         onClick = {
@@ -158,82 +148,27 @@ fun PlayerTitleSection(
 
     Spacer(Modifier.height(6.dp))
 
-    val coroutineScope = rememberCoroutineScope()
-    val database = LocalDatabase.current
+    val artistsText = remember(mediaMetadata.artists) {
+        mediaMetadata.artists.joinToString(separator = ", ") { artist -> artist.name }
+    }
 
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .basicMarquee()
-            .padding(end = 12.dp)
-    ) {
-        Row {
-            mediaMetadata.artists.forEachIndexed { index, artist ->
-                Text(
-                    text = artist.name,
-                    style = AppTypography.titleStyle.copy(
-                        color = textBackgroundColor,
-                        fontSize = 16.sp
-                    ),
-                    maxLines = 1,
-                    softWrap = false,
-                    modifier = Modifier.combinedClickable(
-                        indication = null,
-                        interactionSource = remember { MutableInteractionSource() },
-                        onClick = {
-                            val rawId = artist.id.orEmpty()
-                            val artistName = artist.name
-                            coroutineScope.launch(Dispatchers.IO) {
-                                val resolvedId = rawId.takeIf { it.startsWith("UC") || it.startsWith("FE") }
-                                    ?: database.artistByName(artistName)?.let { (it.channelId ?: it.id).takeIf { id -> id.isNotBlank() } }
-                                    ?: run {
-                                        val items = YouTube.search(artistName, YouTube.SearchFilter.FILTER_ARTIST)
-                                            .getOrNull()?.items?.filterIsInstance<ArtistItem>()
-                                        val matched = items?.firstOrNull { it.title.equals(artistName, ignoreCase = true) }
-                                            ?: items?.firstOrNull()
-                                        matched?.id
-                                    }
-                                    ?: rawId
-                                if (resolvedId.isNotBlank()) {
-                                    withContext(Dispatchers.Main) {
-                                        navController.navigate("artist/$resolvedId") {
-                                            launchSingleTop = true
-                                        }
-                                        state.collapseSoft()
-                                    }
-                                }
-                            }
-                        },
-                        onLongClick = {
-                            val clip = ClipData.newPlainText("Copied Artist", artist.name)
-                            clipboardManager.setPrimaryClip(clip)
-                            Toast.makeText(context, "Copied Artist", Toast.LENGTH_SHORT).show()
-                        }
-                    )
-                )
-                if (index != mediaMetadata.artists.lastIndex) {
-                    Text(
-                        text = ", ",
-                        style = AppTypography.titleStyle.copy(
-                            color = textBackgroundColor,
-                            fontSize = 16.sp
-                        ),
-                        maxLines = 1,
-                        softWrap = false
-                    )
-                }
-            }
-        }
+    if (artistsText.isNotBlank()) {
+        Text(
+            text = artistsText,
+            style = AppTypography.bodyStyle,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            color = textBackgroundColor,
+            modifier = Modifier
+                .fillMaxWidth()
+                .basicMarquee()
+        )
     }
 }
 
 @Composable
 fun PlayerTopActions(
     mediaMetadata: MediaMetadata,
-    playerDesignStyle: PlayerDesignStyle,
-    textButtonColor: Color,
-    iconButtonColor: Color,
-    textBackgroundColor: Color,
     playerConnection: PlayerConnection,
     navController: NavController,
     menuState: MenuState,
@@ -242,396 +177,87 @@ fun PlayerTopActions(
     context: Context,
     currentSongSaved: Boolean
 ) {
-    when (playerDesignStyle) {
-        PlayerDesignStyle.V2 -> {
-            val shareShape = RoundedCornerShape(
-                topStart = 50.dp, bottomStart = 50.dp,
-                topEnd = 10.dp, bottomEnd = 10.dp
+    val onShare = {
+        shareItem(
+            context,
+            "song",
+            mediaMetadata.id,
+            mediaMetadata.title,
+            mediaMetadata.artists.firstOrNull()?.name,
+            mediaMetadata.thumbnailUrl
+        )
+    }
+
+    val onMore = {
+        menuState.show {
+            PlayerMenu(
+                mediaMetadata = mediaMetadata,
+                navController = navController,
+                playerBottomSheetState = state,
+                onShowDetailsDialog = {
+                    bottomSheetPageState.show {
+                        ShowMediaInfo(mediaMetadata.id)
+                    }
+                },
+                onDismiss = menuState::dismiss
             )
-
-            val favShape = RoundedCornerShape(
-                topStart = 10.dp, bottomStart = 10.dp,
-                topEnd = 50.dp, bottomEnd = 50.dp
-            )
-
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(42.dp)
-                        .clip(shareShape)
-                        .background(textButtonColor)
-                        .clickable {
-                            com.ruben.spotitube.utils.shareItem(context, "song", mediaMetadata.id, mediaMetadata.title, mediaMetadata.artists.firstOrNull()?.name, mediaMetadata.thumbnailUrl)
-                        }
-                ) {
-                    Image(
-                        painter = painterResource(R.drawable.share),
-                        contentDescription = null,
-                        colorFilter = ColorFilter.tint(iconButtonColor),
-                        modifier = Modifier
-                            .align(Alignment.Center)
-                            .size(24.dp)
-                    )
-                }
-
-                Box(
-                    modifier = Modifier
-                        .size(42.dp)
-                        .clip(favShape)
-                        .background(textButtonColor)
-                        .clickable {
-                            playerConnection.toggleSongSaved()
-                        }
-                ) {
-                    Image(
-                        painter = painterResource(
-                            if (currentSongSaved)
-                                R.drawable.favorite
-                            else R.drawable.favorite_border
-                        ),
-                        contentDescription = null,
-                        colorFilter = ColorFilter.tint(iconButtonColor),
-                        modifier = Modifier
-                            .align(Alignment.Center)
-                            .size(24.dp)
-                    )
-                }
-            }
         }
+    }
 
-        PlayerDesignStyle.V3, PlayerDesignStyle.V5 -> {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable {
-                            com.ruben.spotitube.utils.shareItem(context, "song", mediaMetadata.id, mediaMetadata.title, mediaMetadata.artists.firstOrNull()?.name, mediaMetadata.thumbnailUrl)
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.share),
-                        contentDescription = null,
-                        tint = textBackgroundColor.copy(alpha = 0.7f),
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .size(36.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .clickable { playerConnection.toggleSongSaved() },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        painter = painterResource(
-                            if (currentSongSaved) R.drawable.favorite
-                            else R.drawable.favorite_border
-                        ),
-                        contentDescription = null,
-                        tint = if (currentSongSaved)
-                            MaterialTheme.colorScheme.error.copy(alpha = 0.9f)
-                        else textBackgroundColor.copy(alpha = 0.7f),
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-            }
-        }
-
-        PlayerDesignStyle.V4 -> {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Surface(
-                    onClick = {
-                        com.ruben.spotitube.utils.shareItem(context, "song", mediaMetadata.id, mediaMetadata.title, mediaMetadata.artists.firstOrNull()?.name, mediaMetadata.thumbnailUrl)
-                    },
-                    shape = RoundedCornerShape(14.dp),
-                    color = ArmoryColors.Diamond2.copy(alpha = 0.12f),
-                    modifier = Modifier
-                        .height(44.dp)
-                        .width(44.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                        Icon(
-                            painter = painterResource(R.drawable.share),
-                            contentDescription = null,
-                            tint = ArmoryColors.Diamond2,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                }
-
-                Surface(
-                    onClick = { playerConnection.toggleSongSaved() },
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.error.copy(alpha = 0.25f),
-                    modifier = Modifier
-                        .height(44.dp)
-                        .width(44.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                        Icon(
-                            painter = painterResource(
-                                if (currentSongSaved) R.drawable.favorite
-                                else R.drawable.favorite_border
-                            ),
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                }
-
-                // More menu button - cinematic glass card
-                Surface(
-                    onClick = {
-                        menuState.show {
-                            PlayerMenu(
-                                mediaMetadata = mediaMetadata,
-                                navController = navController,
-                                playerBottomSheetState = state,
-                                onShowDetailsDialog = {
-                                    mediaMetadata.id.let {
-                                        bottomSheetPageState.show {
-                                            ShowMediaInfo(it)
-                                        }
-                                    }
-                                },
-                                onDismiss = menuState::dismiss,
-                            )
-                        }
-                    },
-                    shape = RoundedCornerShape(14.dp),
-                    color = ArmoryColors.Silver3.copy(alpha = 0.18f),
-                    modifier = Modifier
-                        .height(44.dp)
-                        .width(44.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                        Icon(
-                            painter = painterResource(R.drawable.more_horiz),
-                            contentDescription = null,
-                            tint = ArmoryColors.Silver3,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                }
-            }
-        }
-
-        PlayerDesignStyle.V1 -> {
-            Box(
-                modifier =
-                    Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(textButtonColor)
-                        .clickable {
-                            com.ruben.spotitube.utils.shareItem(context, "song", mediaMetadata.id, mediaMetadata.title, mediaMetadata.artists.firstOrNull()?.name, mediaMetadata.thumbnailUrl)
-                        },
-            ) {
-                Image(
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Surface(
+            onClick = onShare,
+            shape = RoundedCornerShape(14.dp),
+            color = ArmoryColors.Diamond2.copy(alpha = 0.12f),
+            modifier = Modifier.size(44.dp)
+        ) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                Icon(
                     painter = painterResource(R.drawable.share),
                     contentDescription = null,
-                    colorFilter = ColorFilter.tint(iconButtonColor),
-                    modifier =
-                        Modifier
-                            .align(Alignment.Center)
-                            .size(24.dp),
+                    tint = ArmoryColors.Diamond2,
+                    modifier = Modifier.size(22.dp)
                 )
             }
+        }
 
-            Spacer(modifier = Modifier.size(12.dp))
+        Surface(
+            onClick = { playerConnection.toggleSongSaved() },
+            shape = RoundedCornerShape(14.dp),
+            color = MaterialTheme.colorScheme.error.copy(alpha = 0.25f),
+            modifier = Modifier.size(44.dp)
+        ) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                Icon(
+                    painter = painterResource(
+                        if (currentSongSaved)
+                            R.drawable.favorite
+                        else R.drawable.favorite_border
+                    ),
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+        }
 
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier =
-                    Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(textButtonColor)
-                        .clickable {
-                            menuState.show {
-                                PlayerMenu(
-                                    mediaMetadata = mediaMetadata,
-                                    navController = navController,
-                                    playerBottomSheetState = state,
-                                    onShowDetailsDialog = {
-                                        mediaMetadata.id.let {
-                                            bottomSheetPageState.show {
-                                                ShowMediaInfo(it)
-                                            }
-                                        }
-                                    },
-                                    onDismiss = menuState::dismiss,
-                                )
-                            }
-                        },
-            ) {
-                Image(
+        // More menu button - cinematic glass card
+        Surface(
+            onClick = onMore,
+            shape = RoundedCornerShape(14.dp),
+            color = ArmoryColors.Silver3.copy(alpha = 0.18f),
+            modifier = Modifier.size(44.dp)
+        ) {
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
+                Icon(
                     painter = painterResource(R.drawable.more_horiz),
                     contentDescription = null,
-                    colorFilter = ColorFilter.tint(iconButtonColor),
+                    tint = ArmoryColors.Silver3,
+                    modifier = Modifier.size(22.dp)
                 )
-            }
-        }
-
-        PlayerDesignStyle.V6 -> {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Surface(
-                    onClick = {
-                        com.ruben.spotitube.utils.shareItem(context, "song", mediaMetadata.id, mediaMetadata.title, mediaMetadata.artists.firstOrNull()?.name, mediaMetadata.thumbnailUrl)
-                    },
-                    shape = RoundedCornerShape(
-                        topStart = 50.dp, bottomStart = 50.dp,
-                        topEnd = 6.dp, bottomEnd = 6.dp
-                    ),
-                    color = textBackgroundColor.copy(alpha = 0.12f),
-                    modifier = Modifier
-                        .height(42.dp)
-                        .width(42.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                        Icon(
-                            painter = painterResource(R.drawable.share),
-                            contentDescription = null,
-                            tint = textBackgroundColor,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-
-                Surface(
-                    onClick = { playerConnection.toggleSongSaved() },
-                    shape = RoundedCornerShape(50),
-                    color = if (currentSongSaved)
-                        MaterialTheme.colorScheme.error.copy(alpha = 0.18f)
-                    else textBackgroundColor.copy(alpha = 0.12f),
-                    modifier = Modifier
-                        .height(42.dp)
-                        .width(42.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                        Icon(
-                            painter = painterResource(
-                                if (currentSongSaved) R.drawable.favorite
-                                else R.drawable.favorite_border
-                            ),
-                            contentDescription = null,
-                            tint = if (currentSongSaved)
-                                MaterialTheme.colorScheme.error
-                            else textBackgroundColor,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-
-                Surface(
-                    onClick = {
-                        menuState.show {
-                            PlayerMenu(
-                                mediaMetadata = mediaMetadata,
-                                navController = navController,
-                                playerBottomSheetState = state,
-                                onShowDetailsDialog = {
-                                    mediaMetadata.id.let {
-                                        bottomSheetPageState.show {
-                                            ShowMediaInfo(it)
-                                        }
-                                    }
-                                },
-                                onDismiss = menuState::dismiss,
-                            )
-                        }
-                    },
-                    shape = RoundedCornerShape(
-                        topStart = 6.dp, bottomStart = 6.dp,
-                        topEnd = 50.dp, bottomEnd = 50.dp
-                    ),
-                    color = textBackgroundColor.copy(alpha = 0.12f),
-                    modifier = Modifier
-                        .height(42.dp)
-                        .width(42.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                        Icon(
-                            painter = painterResource(R.drawable.more_horiz),
-                            contentDescription = null,
-                            tint = textBackgroundColor,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                }
-            }
-        }
-
-        PlayerDesignStyle.V7 -> {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(42.dp)
-                        .clip(CircleShape)
-                        .background(
-                            if (currentSongSaved) textBackgroundColor.copy(alpha = 0.2f)
-                            else Color.Transparent
-                        )
-                        .clickable { playerConnection.toggleSongSaved() },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        painter = painterResource(
-                            if (currentSongSaved) R.drawable.favorite
-                            else R.drawable.favorite_border
-                        ),
-                        contentDescription = null,
-                        tint = textBackgroundColor.copy(alpha = if (currentSongSaved) 1f else 0.7f),
-                        modifier = Modifier.size(22.dp)
-                    )
-                }
-
-                Box(
-                    modifier = Modifier
-                        .size(42.dp)
-                        .clip(CircleShape)
-                        .clickable {
-                            menuState.show {
-                                PlayerMenu(
-                                    mediaMetadata = mediaMetadata,
-                                    navController = navController,
-                                    playerBottomSheetState = state,
-                                    onShowDetailsDialog = {
-                                        bottomSheetPageState.show {
-                                            ShowMediaInfo(mediaMetadata.id)
-                                        }
-                                    },
-                                    onDismiss = menuState::dismiss
-                                )
-                            }
-                        },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        painter = painterResource(R.drawable.more_horiz),
-                        contentDescription = null,
-                        tint = textBackgroundColor.copy(alpha = 0.7f),
-                        modifier = Modifier.size(24.dp)
-                    )
-                }
             }
         }
     }
@@ -644,21 +270,16 @@ fun PlayerSlider(
     position: Long,
     duration: Long,
     isPlaying: Boolean,
-    textButtonColor: Color,
     onValueChange: (Long) -> Unit,
     onValueChangeFinished: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val safeDuration = if (duration <= 0L) 0f else duration.toFloat()
-    val safeValue = (sliderPosition ?: position).toFloat().coerceIn(0f, maxOf(0f, safeDuration))
-
     StyledPlaybackSlider(
         sliderStyle = sliderStyle,
-        value = safeValue,
-        valueRange = 0f..maxOf(1f, safeDuration),
+        value = (sliderPosition ?: position).toFloat(),
+        valueRange = 0f..(if (duration == C.TIME_UNSET) 0f else duration.toFloat()),
         onValueChange = { onValueChange(it.toLong()) },
         onValueChangeFinished = onValueChangeFinished,
-        activeColor = textButtonColor,
         isPlaying = isPlaying,
         modifier = modifier
     )
@@ -672,10 +293,10 @@ fun StyledPlaybackSlider(
     valueRange: ClosedFloatingPointRange<Float>,
     onValueChange: (Float) -> Unit,
     onValueChangeFinished: () -> Unit,
-    activeColor: Color,
     isPlaying: Boolean,
     modifier: Modifier = Modifier
 ) {
+    val colors = PlayerSliderColors.getSliderColors()
     when (sliderStyle) {
         SliderStyle.Standard -> {
             Slider(
@@ -683,18 +304,18 @@ fun StyledPlaybackSlider(
                 valueRange = valueRange,
                 onValueChange = onValueChange,
                 onValueChangeFinished = onValueChangeFinished,
-                colors = PlayerSliderColors.getSliderColors(),
+                colors = colors,
                 modifier = modifier
             )
         }
 
-        SliderStyle.Wavy -> {
+        SliderStyle.Wavy, SliderStyle.Circular -> {
             SquigglySlider(
                 value = value,
                 valueRange = valueRange,
                 onValueChange = onValueChange,
                 onValueChangeFinished = onValueChangeFinished,
-                colors = PlayerSliderColors.getSliderColors(),
+                colors = colors,
                 modifier = modifier,
                 squigglesSpec = SquigglySlider.SquigglesSpec(
                     amplitude = if (isPlaying) 2.dp else 0.dp,
@@ -703,53 +324,20 @@ fun StyledPlaybackSlider(
             )
         }
 
-        SliderStyle.Thick -> {
+        SliderStyle.Thick, SliderStyle.Simple -> {
+            val trackHeight = if (sliderStyle == SliderStyle.Thick) 12.dp else 3.dp
             Slider(
                 value = value,
                 valueRange = valueRange,
                 onValueChange = onValueChange,
                 onValueChangeFinished = onValueChangeFinished,
-                colors = PlayerSliderColors.getSliderColors(),
+                colors = colors,
                 thumb = { Spacer(modifier = Modifier.size(0.dp)) },
                 track = { sliderState ->
                     PlayerSliderTrack(
                         sliderState = sliderState,
-                        colors = PlayerSliderColors.getSliderColors(),
-                        trackHeight = 12.dp
-                    )
-                },
-                modifier = modifier
-            )
-        }
-
-        SliderStyle.Circular -> {
-            SquigglySlider(
-                value = value,
-                valueRange = valueRange,
-                onValueChange = onValueChange,
-                onValueChangeFinished = onValueChangeFinished,
-                colors = PlayerSliderColors.getSliderColors(),
-                modifier = modifier,
-                squigglesSpec = SquigglySlider.SquigglesSpec(
-                    amplitude = if (isPlaying) 2.dp else 0.dp,
-                    strokeWidth = 6.dp
-                )
-            )
-        }
-
-        SliderStyle.Simple -> {
-            Slider(
-                value = value,
-                valueRange = valueRange,
-                onValueChange = onValueChange,
-                onValueChangeFinished = onValueChangeFinished,
-                colors = PlayerSliderColors.getSliderColors(),
-                thumb = { Spacer(modifier = Modifier.size(0.dp)) },
-                track = { sliderState ->
-                    PlayerSliderTrack(
-                        sliderState = sliderState,
-                        colors = PlayerSliderColors.getSliderColors(),
-                        trackHeight = 3.dp
+                        colors = colors,
+                        trackHeight = trackHeight
                     )
                 },
                 modifier = modifier
@@ -764,44 +352,39 @@ fun PlayerTimeLabel(
     position: Long,
     duration: Long,
     textBackgroundColor: Color,
-    modifier: Modifier = Modifier,
     showRemainingTime: Boolean = false,
-    centerContent: @Composable (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
+    centerContent: (@Composable () -> Unit)? = null,
 ) {
     Box(
         modifier = modifier.fillMaxWidth(),
     ) {
         Text(
             text = makeTimeString(sliderPosition ?: position),
-            style = AppTypography.labelStyle,
-            color = textBackgroundColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            style = AppTypography.captionStyle,
+            color = textBackgroundColor.copy(alpha = 0.8f),
             modifier = Modifier.align(Alignment.CenterStart),
         )
 
         if (centerContent != null) {
-            Box(
-                modifier = Modifier.align(Alignment.Center),
-                contentAlignment = Alignment.Center,
-            ) {
+            Box(modifier = Modifier.align(Alignment.Center)) {
                 centerContent()
             }
         }
 
         Text(
-            text = if (duration != C.TIME_UNSET) {
-                if (showRemainingTime) {
-                    val remaining = duration - (sliderPosition ?: position)
-                    "-${makeTimeString(remaining.coerceAtLeast(0))}"
+            text =
+                if (duration != C.TIME_UNSET) {
+                    if (showRemainingTime) {
+                        "-" + makeTimeString((duration - (sliderPosition ?: position)).coerceAtLeast(0L))
+                    } else {
+                        makeTimeString(duration)
+                    }
                 } else {
-                    makeTimeString(duration)
-                }
-            } else "",
-            style = AppTypography.labelStyle,
-            color = textBackgroundColor,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+                    ""
+                },
+            style = AppTypography.captionStyle,
+            color = textBackgroundColor.copy(alpha = 0.8f),
             modifier = Modifier.align(Alignment.CenterEnd),
         )
     }
@@ -809,834 +392,189 @@ fun PlayerTimeLabel(
 
 @Composable
 fun PlayerPlaybackControls(
-    playerDesignStyle: PlayerDesignStyle,
     playbackState: Int,
     isPlaying: Boolean,
     isLoading: Boolean,
     repeatMode: Int,
     canSkipPrevious: Boolean,
     canSkipNext: Boolean,
-    textButtonColor: Color,
-    iconButtonColor: Color,
-    textBackgroundColor: Color,
-    icBackgroundColor: Color,
-    playPauseRoundness: androidx.compose.ui.unit.Dp,
     playerConnection: PlayerConnection,
-    currentSongSaved: Boolean
+    horizontalPadding: Dp
 ) {
     val shuffleModeEnabled by playerConnection.shuffleModeEnabled.collectAsStateWithLifecycle()
-    val windowSizeClass = currentWindowAdaptiveInfo().windowSizeClass
-    val isCompact = windowSizeClass.windowWidthSizeClass == androidx.window.core.layout.WindowWidthSizeClass.COMPACT
-    val horizontalPadding = if (isCompact) 16.dp else PlayerHorizontalPadding
 
-    when (playerDesignStyle) {
-        PlayerDesignStyle.V2 -> {
-            BoxWithConstraints(
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                val maxW = maxWidth
-                val playButtonHeight = maxW / 6f
-                val playButtonWidth = playButtonHeight * 1.6f
-                val sideButtonHeight = playButtonHeight * 0.8f
-                val sideButtonWidth = sideButtonHeight * 1.3f
-
-                Row(
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-
-                    FilledTonalIconButton(
-                        onClick = playerConnection::seekToPrevious,
-                        enabled = canSkipPrevious,
-                        colors = IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = textButtonColor,
-                            contentColor = iconButtonColor
-                        ),
-                        modifier = Modifier
-                            .size(width = sideButtonWidth, height = sideButtonHeight)
-                            .clip(RoundedCornerShape(32.dp))
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.skip_previous),
-                            contentDescription = null,
-                            modifier = Modifier.size(32.dp)
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.width(16.dp))
-
-                    FilledIconButton(
-                        onClick = {
-                            if (playbackState == STATE_ENDED) {
-                                playerConnection.player.seekTo(0, 0)
-                                playerConnection.player.playWhenReady = true
-                            } else {
-                                playerConnection.player.togglePlayPause()
-                            }
-                        },
-                        colors = IconButtonDefaults.filledIconButtonColors(
-                            containerColor = textButtonColor,
-                            contentColor = iconButtonColor
-                        ),
-                        modifier = Modifier
-                            .size(width = playButtonWidth, height = playButtonHeight)
-                            .drawBehind {
-                                drawCircle(
-                                    color = ArmoryColors.Gold2.copy(alpha = 0.35f),
-                                    radius = size.minDimension * 0.75f,
-                                    center = center
-                                )
-                            }
-                            .clip(RoundedCornerShape(32.dp))
-                    ) {
-                        if (isLoading) {
-                            CircularWavyProgressIndicator(
-                                modifier = Modifier.size(42.dp),
-                                color = iconButtonColor,
-                            )
-                        } else {
-                            Icon(
-                                painter = painterResource(
-                                    when {
-                                        playbackState == STATE_ENDED -> R.drawable.replay
-                                        isPlaying -> R.drawable.pause
-                                        else -> R.drawable.play
-                                    }
-                                ),
-                                contentDescription = null,
-                                modifier = Modifier.size(42.dp)
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.width(16.dp))
-
-                    FilledTonalIconButton(
-                        onClick = playerConnection::seekToNext,
-                        enabled = canSkipNext,
-                        colors = IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = textButtonColor,
-                            contentColor = iconButtonColor
-                        ),
-                        modifier = Modifier
-                            .size(width = sideButtonWidth, height = sideButtonHeight)
-                            .clip(RoundedCornerShape(32.dp))
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.skip_next),
-                            contentDescription = null,
-                            modifier = Modifier.size(32.dp)
-                        )
-                    }
-                }
-            }
+    val togglePlayback = {
+        if (playbackState == STATE_ENDED) {
+            playerConnection.player.seekTo(0, 0)
+            playerConnection.player.playWhenReady = true
+        } else {
+            playerConnection.player.togglePlayPause()
         }
+    }
 
-        PlayerDesignStyle.V3 -> {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = horizontalPadding)
-            ) {
-                Row(
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .clickable {
-                                playerConnection.player.shuffleModeEnabled = !shuffleModeEnabled
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.shuffle),
-                            contentDescription = null,
-                            tint = textBackgroundColor.copy(
-                                alpha = if (shuffleModeEnabled) 1f else 0.4f
-                            ),
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .size(52.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(ArmoryColors.Gold1.copy(alpha = 0.15f))
-                            .clickable(enabled = canSkipPrevious) {
-                                playerConnection.seekToPrevious()
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.skip_previous),
-                            contentDescription = null,
-                            tint = ArmoryColors.Gold1.copy(alpha = if (canSkipPrevious) 1f else 0.4f),
-                            modifier = Modifier.size(26.dp)
-                        )
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .size(70.dp)
-                            .clip(RoundedCornerShape(50))
-                            .background(ArmoryColors.Gold1)
-                            .clickable {
-                                if (playbackState == STATE_ENDED) {
-                                    playerConnection.player.seekTo(0, 0)
-                                    playerConnection.player.playWhenReady = true
-                                } else {
-                                    playerConnection.player.togglePlayPause()
-                                }
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (isLoading) {
-                            CircularWavyProgressIndicator(
-                                modifier = Modifier.size(32.dp),
-                                color = Color.Black,
-                            )
-                        } else {
-                            Icon(
-                                painter = painterResource(
-                                    when {
-                                        playbackState == STATE_ENDED -> R.drawable.replay
-                                        isPlaying -> R.drawable.pause
-                                        else -> R.drawable.play
-                                    }
-                                ),
-                                contentDescription = null,
-                                tint = Color.Black,
-                                modifier = Modifier.size(34.dp)
-                            )
-                        }
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .size(52.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(ArmoryColors.Gold1.copy(alpha = 0.15f))
-                            .clickable(enabled = canSkipNext) {
-                                playerConnection.seekToNext()
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.skip_next),
-                            contentDescription = null,
-                            tint = ArmoryColors.Gold1.copy(alpha = if (canSkipNext) 1f else 0.4f),
-                            modifier = Modifier.size(26.dp)
-                        )
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .clickable { playerConnection.player.toggleRepeatMode() },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            painter = painterResource(
-                                when (repeatMode) {
-                                    Player.REPEAT_MODE_OFF, Player.REPEAT_MODE_ALL -> R.drawable.repeat
-                                    Player.REPEAT_MODE_ONE -> R.drawable.repeat_one
-                                    else -> R.drawable.repeat
-                                }
-                            ),
-                            contentDescription = null,
-                            tint = textBackgroundColor.copy(
-                                alpha = if (repeatMode == Player.REPEAT_MODE_OFF) 0.4f else 1f
-                            ),
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                }
-            }
+    fun playPauseIcon(playbackState: Int, isPlaying: Boolean): Int {
+        return when {
+            playbackState == STATE_ENDED -> R.drawable.replay
+            isPlaying -> R.drawable.pause
+            else -> R.drawable.play
         }
+    }
 
-        PlayerDesignStyle.V4 -> {
-            BoxWithConstraints(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = horizontalPadding)
-            ) {
-                val baseLarge = 56.dp
-                val baseSmall = 46.dp
-                val baseGap = 12.dp
-                val baseLargeIcon = 28.dp
-                val baseSmallIcon = 22.dp
-                val baseLargeRadius = 18.dp
-                val baseSmallRadius = 16.dp
-                val centerSize = 88.dp
-                val centerPadding = 40.dp
-                val sideTotal = (maxWidth - centerSize - centerPadding) / 2f
-                val scale =
-                    ((sideTotal - baseGap) / (baseLarge + baseSmall)).coerceAtMost(1f).coerceAtLeast(0.6f)
-                val large = baseLarge * scale
-                val small = baseSmall * scale
-                val gap = baseGap * scale
-                val largeIcon = baseLargeIcon * scale
-                val smallIcon = baseSmallIcon * scale
-                val largeRadius = baseLargeRadius * scale
-                val smallRadius = baseSmallRadius * scale
+    val repeatIcon = if (repeatMode == Player.REPEAT_MODE_ONE) R.drawable.repeat_one else R.drawable.repeat
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Row(
-                        modifier = Modifier.weight(1f),
-                        horizontalArrangement = Arrangement.End,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(small)
-                                .clip(RoundedCornerShape(smallRadius))
-                                .background(
-                                    brush = ArmoryGradients.MetallicCopper,
-                                    alpha = if (shuffleModeEnabled) 1f else 0.75f
-                                )
-                                .clickable {
-                                    playerConnection.player.shuffleModeEnabled = !shuffleModeEnabled
-                                },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.shuffle),
-                                contentDescription = null,
-                                tint = Color.Black,
-                                modifier = Modifier.size(smallIcon)
-                            )
-                        }
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = horizontalPadding)
+    ) {
+        val baseLarge = 56.dp
+        val baseSmall = 46.dp
+        val baseGap = 12.dp
+        val baseLargeIcon = 28.dp
+        val baseSmallIcon = 22.dp
+        val baseLargeRadius = 18.dp
+        val baseSmallRadius = 16.dp
+        val centerSize = 88.dp
+        val centerPadding = 40.dp
+        val sideTotal = (maxWidth - centerSize - centerPadding) / 2f
+        val scale =
+            ((sideTotal - baseGap) / (baseLarge + baseSmall)).coerceAtMost(1f).coerceAtLeast(0.6f)
+        val large = baseLarge * scale
+        val small = baseSmall * scale
+        val gap = baseGap * scale
+        val largeIcon = baseLargeIcon * scale
+        val smallIcon = baseSmallIcon * scale
+        val largeRadius = baseLargeRadius * scale
+        val smallRadius = baseSmallRadius * scale
 
-                        Spacer(modifier = Modifier.width(gap))
-
-                        Box(
-                            modifier = Modifier
-                                .size(large)
-                                .clip(RoundedCornerShape(largeRadius))
-                                .background(
-                                    brush = ArmoryGradients.MetallicSilver,
-                                    alpha = if (canSkipPrevious) 1f else 0.6f
-                                )
-                                .clickable(enabled = canSkipPrevious) { playerConnection.seekToPrevious() },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.skip_previous),
-                                contentDescription = null,
-                                tint = Color.Black,
-                                modifier = Modifier.size(largeIcon)
-                            )
-                        }
-                    }
-
-                    Box(
-                        modifier = Modifier
-                            .padding(horizontal = 20.dp)
-                            .size(88.dp)
-                            .clip(RoundedCornerShape(22.dp))
-                            .background(brush = ArmoryGradients.MetallicGold)
-                            .clickable {
-                                if (playbackState == STATE_ENDED) {
-                                    playerConnection.player.seekTo(0, 0)
-                                    playerConnection.player.playWhenReady = true
-                                } else {
-                                    playerConnection.player.togglePlayPause()
-                                }
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (isLoading) {
-                            CircularWavyProgressIndicator(
-                                modifier = Modifier.size(40.dp),
-                                color = Color.Black,
-                            )
-                        } else {
-                            Icon(
-                                painter = painterResource(
-                                    when {
-                                        playbackState == STATE_ENDED -> R.drawable.replay
-                                        isPlaying -> R.drawable.pause
-                                        else -> R.drawable.play
-                                    }
-                                ),
-                                contentDescription = null,
-                                tint = Color.Black,
-                                modifier = Modifier.size(44.dp)
-                            )
-                        }
-                    }
-
-                    Row(
-                        modifier = Modifier.weight(1f),
-                        horizontalArrangement = Arrangement.Start,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(large)
-                                .clip(RoundedCornerShape(largeRadius))
-                                .background(
-                                    brush = ArmoryGradients.MetallicSilver,
-                                    alpha = if (canSkipNext) 1f else 0.6f
-                                )
-                                .clickable(enabled = canSkipNext) { playerConnection.seekToNext() },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.skip_next),
-                                contentDescription = null,
-                                tint = Color.Black,
-                                modifier = Modifier.size(largeIcon)
-                            )
-                        }
-
-                        Spacer(modifier = Modifier.width(gap))
-
-                        Box(
-                            modifier = Modifier
-                                .size(small)
-                                .clip(RoundedCornerShape(smallRadius))
-                                .background(
-                                    brush = ArmoryGradients.MetallicCopper,
-                                    alpha = if (repeatMode != Player.REPEAT_MODE_OFF) 1f else 0.75f
-                                )
-                                .clickable { playerConnection.player.toggleRepeatMode() },
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                painter = painterResource(
-                                    when (repeatMode) {
-                                        Player.REPEAT_MODE_ONE -> R.drawable.repeat_one
-                                        else -> R.drawable.repeat
-                                    }
-                                ),
-                                contentDescription = null,
-                                tint = Color.Black,
-                                modifier = Modifier.size(smallIcon)
-                            )
-                        }
-                    }
-                }
-            }
-        }
-
-        PlayerDesignStyle.V1, PlayerDesignStyle.V5 -> {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
             Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = horizontalPadding),
+                modifier = Modifier.weight(1f),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(modifier = Modifier.weight(1f)) {
-                    ResizableIconButton(
-                        icon = when (repeatMode) {
-                            Player.REPEAT_MODE_OFF, Player.REPEAT_MODE_ALL -> R.drawable.repeat
-                            Player.REPEAT_MODE_ONE -> R.drawable.repeat_one
-                            else -> throw IllegalStateException()
+                Box(
+                    modifier = Modifier
+                        .size(small)
+                        .clip(RoundedCornerShape(smallRadius))
+                        .background(
+                            brush = ArmoryGradients.MetallicCopper,
+                            alpha = if (shuffleModeEnabled) 1f else 0.75f
+                        )
+                        .clickable {
+                            playerConnection.player.toggleShuffleMode()
                         },
-                        color = textBackgroundColor,
-                        modifier = Modifier
-                            .size(32.dp)
-                            .padding(4.dp)
-                            .align(Alignment.Center)
-                            .alpha(if (repeatMode == Player.REPEAT_MODE_OFF) 0.5f else 1f),
-                        onClick = {
-                            playerConnection.player.toggleRepeatMode()
-                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.shuffle),
+                        contentDescription = null,
+                        tint = Color.Black,
+                        modifier = Modifier.size(smallIcon)
                     )
                 }
 
-                Box(modifier = Modifier.weight(1f)) {
-                    ResizableIconButton(
-                        icon = R.drawable.skip_previous,
-                        enabled = canSkipPrevious,
-                        color = textBackgroundColor,
-                        modifier =
-                            Modifier
-                                .size(32.dp)
-                                .align(Alignment.Center),
-                        onClick = playerConnection::seekToPrevious,
-                    )
-                }
-
-                Spacer(Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(gap))
 
                 Box(
-                    modifier =
-                        Modifier
-                            .size(72.dp)
-                            .clip(RoundedCornerShape(playPauseRoundness))
-                            .background(textButtonColor)
-                            .clickable {
-                                if (playbackState == STATE_ENDED) {
-                                    playerConnection.player.seekTo(0, 0)
-                                    playerConnection.player.playWhenReady = true
-                                } else {
-                                    playerConnection.player.togglePlayPause()
-                                }
-                            },
+                    modifier = Modifier
+                        .size(large)
+                        .clip(RoundedCornerShape(largeRadius))
+                        .background(
+                            brush = ArmoryGradients.MetallicSilver,
+                            alpha = if (canSkipPrevious) 1f else 0.6f
+                        )
+                        .clickable(enabled = canSkipPrevious) { playerConnection.seekToPrevious() },
+                    contentAlignment = Alignment.Center
                 ) {
-                    if (isLoading) {
-                        CircularWavyProgressIndicator(
-                            modifier = Modifier
-                                .align(Alignment.Center)
-                                .size(36.dp),
-                            color = iconButtonColor,
-                        )
-                    } else {
-                        Image(
-                            painter =
-                                painterResource(
-                                    if (playbackState ==
-                                        STATE_ENDED
-                                    ) {
-                                        R.drawable.replay
-                                    } else if (isPlaying) {
-                                        R.drawable.pause
-                                    } else {
-                                        R.drawable.play
-                                    },
-                                ),
-                            contentDescription = null,
-                            colorFilter = ColorFilter.tint(iconButtonColor),
-                            modifier =
-                                Modifier
-                                    .align(Alignment.Center)
-                                    .size(36.dp),
-                        )
-                    }
-                }
-
-                Spacer(Modifier.width(8.dp))
-
-                Box(modifier = Modifier.weight(1f)) {
-                    ResizableIconButton(
-                        icon = R.drawable.skip_next,
-                        enabled = canSkipNext,
-                        color = textBackgroundColor,
-                        modifier =
-                            Modifier
-                                .size(32.dp)
-                                .align(Alignment.Center),
-                        onClick = playerConnection::seekToNext,
-                    )
-                }
-
-                Box(modifier = Modifier.weight(1f)) {
-                    ResizableIconButton(
-                        icon = if (currentSongSaved) R.drawable.favorite else R.drawable.favorite_border,
-                        color = if (currentSongSaved) MaterialTheme.colorScheme.error else textBackgroundColor,
-                        modifier =
-                            Modifier
-                                .size(32.dp)
-                                .padding(4.dp)
-                                .align(Alignment.Center),
-                        onClick = playerConnection::toggleSongSaved,
+                    Icon(
+                        painter = painterResource(R.drawable.skip_previous),
+                        contentDescription = null,
+                        tint = Color.Black,
+                        modifier = Modifier.size(largeIcon)
                     )
                 }
             }
-        }
 
-        PlayerDesignStyle.V6 -> {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
+            Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = horizontalPadding)
+                    .padding(horizontal = 20.dp)
+                    .size(88.dp)
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(brush = ArmoryGradients.MetallicGold)
+                    .clickable(onClick = togglePlayback),
+                contentAlignment = Alignment.Center
             ) {
-                Surface(
-                    shape = RoundedCornerShape(28.dp),
-                    color = textBackgroundColor.copy(alpha = 0.08f),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(6.dp),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Surface(
-                            onClick = { playerConnection.seekToPrevious() },
-                            enabled = canSkipPrevious,
-                            shape = RoundedCornerShape(
-                                topStart = 22.dp, bottomStart = 22.dp,
-                                topEnd = 8.dp, bottomEnd = 8.dp
-                            ),
-                            color = MaterialTheme.colorScheme.secondaryContainer,
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(56.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier.fillMaxSize(),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.skip_previous),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSecondaryContainer.copy(
-                                        alpha = if (canSkipPrevious) 1f else 0.4f
-                                    ),
-                                    modifier = Modifier.size(28.dp)
-                                )
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.width(6.dp))
-
-                        Surface(
-                            onClick = {
-                                if (playbackState == STATE_ENDED) {
-                                    playerConnection.player.seekTo(0, 0)
-                                    playerConnection.player.playWhenReady = true
-                                } else {
-                                    playerConnection.player.togglePlayPause()
-                                }
-                            },
-                            shape = RoundedCornerShape(28.dp),
-                            color = textButtonColor,
-                            modifier = Modifier
-                                .size(width = 88.dp, height = 80.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier.fillMaxSize(),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                if (isLoading) {
-                                    CircularWavyProgressIndicator(
-                                        modifier = Modifier.size(40.dp),
-                                        color = iconButtonColor,
-                                    )
-                                } else {
-                                    Icon(
-                                        painter = painterResource(
-                                            when {
-                                                playbackState == STATE_ENDED -> R.drawable.replay
-                                                isPlaying -> R.drawable.pause
-                                                else -> R.drawable.play
-                                            }
-                                        ),
-                                        contentDescription = null,
-                                        tint = iconButtonColor,
-                                        modifier = Modifier.size(44.dp)
-                                    )
-                                }
-                            }
-                        }
-
-                        Spacer(modifier = Modifier.width(6.dp))
-
-                        Surface(
-                            onClick = { playerConnection.seekToNext() },
-                            enabled = canSkipNext,
-                            shape = RoundedCornerShape(
-                                topStart = 8.dp, bottomStart = 8.dp,
-                                topEnd = 22.dp, bottomEnd = 22.dp
-                            ),
-                            color = MaterialTheme.colorScheme.secondaryContainer,
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(56.dp)
-                        ) {
-                            Box(
-                                modifier = Modifier.fillMaxSize(),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.skip_next),
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSecondaryContainer.copy(
-                                        alpha = if (canSkipNext) 1f else 0.4f
-                                    ),
-                                    modifier = Modifier.size(28.dp)
-                                )
-                            }
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                Row(
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Surface(
-                        onClick = {
-                            playerConnection.player.shuffleModeEnabled = !shuffleModeEnabled
-                        },
-                        shape = RoundedCornerShape(50),
-                        color = if (shuffleModeEnabled)
-                            MaterialTheme.colorScheme.tertiaryContainer
-                        else textBackgroundColor.copy(alpha = 0.08f),
-                        modifier = Modifier.size(40.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.shuffle),
-                                contentDescription = null,
-                                tint = if (shuffleModeEnabled)
-                                    MaterialTheme.colorScheme.onTertiaryContainer
-                                else textBackgroundColor.copy(alpha = 0.5f),
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.width(16.dp))
-
-                    Surface(
-                        onClick = { playerConnection.player.toggleRepeatMode() },
-                        shape = RoundedCornerShape(50),
-                        color = if (repeatMode != Player.REPEAT_MODE_OFF)
-                            MaterialTheme.colorScheme.tertiaryContainer
-                        else textBackgroundColor.copy(alpha = 0.08f),
-                        modifier = Modifier.size(40.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                painter = painterResource(
-                                    when (repeatMode) {
-                                        Player.REPEAT_MODE_ONE -> R.drawable.repeat_one
-                                        else -> R.drawable.repeat
-                                    }
-                                ),
-                                contentDescription = null,
-                                tint = if (repeatMode != Player.REPEAT_MODE_OFF)
-                                    MaterialTheme.colorScheme.onTertiaryContainer
-                                else textBackgroundColor.copy(alpha = 0.5f),
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
+                if (isLoading) {
+                    CircularWavyProgressIndicator(
+                        modifier = Modifier.size(40.dp),
+                        color = Color.Black,
+                    )
+                } else {
+                    Icon(
+                        painter = painterResource(playPauseIcon(playbackState, isPlaying)),
+                        contentDescription = null,
+                        tint = Color.Black,
+                        modifier = Modifier.size(44.dp)
+                    )
                 }
             }
-        }
 
-        PlayerDesignStyle.V7 -> {
             Row(
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = horizontalPadding)
+                modifier = Modifier.weight(1f),
+                horizontalArrangement = Arrangement.Start,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Surface(
-                    onClick = playerConnection::seekToPrevious,
-                    enabled = canSkipPrevious,
-                    shape = CircleShape,
-                    color = Color.Transparent,
-                    modifier = Modifier.size(64.dp)
-                ) {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.skip_previous),
-                            contentDescription = null,
-                            tint = textBackgroundColor.copy(
-                                alpha = if (canSkipPrevious) 1f else 0.4f
-                            ),
-                            modifier = Modifier.size(44.dp)
+                Box(
+                    modifier = Modifier
+                        .size(large)
+                        .clip(RoundedCornerShape(largeRadius))
+                        .background(
+                            brush = ArmoryGradients.MetallicSilver,
+                            alpha = if (canSkipNext) 1f else 0.6f
                         )
-                    }
+                        .clickable(enabled = canSkipNext) { playerConnection.seekToNext() },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.skip_next),
+                        contentDescription = null,
+                        tint = Color.Black,
+                        modifier = Modifier.size(largeIcon)
+                    )
                 }
 
-                Surface(
-                    onClick = {
-                        if (playbackState == STATE_ENDED) {
-                            playerConnection.player.seekTo(0, 0)
-                            playerConnection.player.playWhenReady = true
-                        } else {
-                            playerConnection.player.togglePlayPause()
-                        }
-                    },
-                    shape = CircleShape,
-                    color = Color.Transparent,
-                    modifier = Modifier.size(72.dp)
-                ) {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (isLoading) {
-                            CircularWavyProgressIndicator(
-                                modifier = Modifier.size(44.dp),
-                                color = textBackgroundColor,
-                            )
-                        } else {
-                            Icon(
-                                painter = painterResource(
-                                    when {
-                                        playbackState == STATE_ENDED -> R.drawable.replay
-                                        isPlaying -> R.drawable.pause
-                                        else -> R.drawable.play
-                                    }
-                                ),
-                                contentDescription = null,
-                                tint = textBackgroundColor,
-                                modifier = Modifier.size(52.dp)
-                            )
-                        }
-                    }
-                }
+                Spacer(modifier = Modifier.width(gap))
 
-                Surface(
-                    onClick = { playerConnection.seekToNext() },
-                    enabled = canSkipNext,
-                    shape = CircleShape,
-                    color = Color.Transparent,
-                    modifier = Modifier.size(64.dp)
-                ) {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.skip_next),
-                            contentDescription = null,
-                            tint = textBackgroundColor.copy(
-                                alpha = if (canSkipNext) 1f else 0.4f
-                            ),
-                            modifier = Modifier.size(44.dp)
+                Box(
+                    modifier = Modifier
+                        .size(small)
+                        .clip(RoundedCornerShape(smallRadius))
+                        .background(
+                            brush = ArmoryGradients.MetallicCopper,
+                            alpha = if (repeatMode != Player.REPEAT_MODE_OFF) 1f else 0.75f
                         )
-                    }
+                        .clickable { playerConnection.player.toggleRepeatMode() },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        painter = painterResource(repeatIcon),
+                        contentDescription = null,
+                        tint = Color.Black,
+                        modifier = Modifier.size(smallIcon)
+                    )
                 }
             }
         }
     }
 }
 
-/**
- * Wrapper composable that combines all player control components.
- * This replaces the large inline controlsContent lambda in BottomSheetPlayer
- * to reduce JIT compilation overhead.
- */
 @Composable
 fun PlayerControlsContent(
     mediaMetadata: MediaMetadata,
-    playerDesignStyle: PlayerDesignStyle,
     sliderStyle: SliderStyle,
     playbackState: Int,
     isPlaying: Boolean,
@@ -1644,10 +582,6 @@ fun PlayerControlsContent(
     repeatMode: Int,
     canSkipPrevious: Boolean,
     canSkipNext: Boolean,
-    textButtonColor: Color,
-    iconButtonColor: Color,
-    textBackgroundColor: Color,
-    icBackgroundColor: Color,
     sliderPosition: Long?,
     position: Long,
     duration: Long,
@@ -1660,24 +594,15 @@ fun PlayerControlsContent(
     context: Context,
     onSliderValueChange: (Long) -> Unit,
     onSliderValueChangeFinished: () -> Unit,
-    currentFormat: FormatEntity? = null,
-    onResetTimer: () -> Unit = {},
 ) {
     val libraryStateHolder = LocalLibraryStateHolder.current
-    val currentSongSaved by libraryStateHolder.isSavedSong(mediaMetadata?.id ?: "").collectAsStateWithLifecycle(initialValue = false)
+    val currentSongSaved by libraryStateHolder.isSavedSong(mediaMetadata.id).collectAsStateWithLifecycle(initialValue = false)
 
     val windowSizeClass = currentWindowAdaptiveInfo().windowSizeClass
-    val isCompact = windowSizeClass.windowWidthSizeClass == androidx.window.core.layout.WindowWidthSizeClass.COMPACT
+    val isCompact = windowSizeClass.windowWidthSizeClass == WindowWidthSizeClass.COMPACT
     val horizontalPadding = if (isCompact) 16.dp else PlayerHorizontalPadding
 
-    val playPauseRoundness by animateDpAsState(
-        targetValue = if (isPlaying) 24.dp else 36.dp,
-        animationSpec = tween(durationMillis = 90, easing = LinearEasing),
-        label = "playPauseRoundness",
-    )
-
     val goldColor = ArmoryColors.Gold1
-    val effectiveIcBackgroundColor = Color.Black
 
     Row(
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -1701,10 +626,6 @@ fun PlayerControlsContent(
 
         PlayerTopActions(
             mediaMetadata = mediaMetadata,
-            playerDesignStyle = playerDesignStyle,
-            textButtonColor = goldColor,
-            iconButtonColor = goldColor,
-            textBackgroundColor = goldColor,
             playerConnection = playerConnection,
             navController = navController,
             menuState = menuState,
@@ -1723,7 +644,6 @@ fun PlayerControlsContent(
         position = position,
         duration = duration,
         isPlaying = isPlaying,
-        textButtonColor = goldColor,
         onValueChange = onSliderValueChange,
         onValueChangeFinished = onSliderValueChangeFinished,
         modifier = Modifier.padding(horizontal = horizontalPadding)
@@ -1736,64 +656,41 @@ fun PlayerControlsContent(
         position = position,
         duration = duration,
         textBackgroundColor = goldColor,
-        showRemainingTime = playerDesignStyle == PlayerDesignStyle.V7,
+        showRemainingTime = false,
         modifier = Modifier.padding(horizontal = horizontalPadding + 4.dp),
-        centerContent = if (playerDesignStyle == PlayerDesignStyle.V7 && currentFormat != null) {
-            {
-                val codec = currentFormat.mimeType.substringAfter("/").uppercase()
-                val label = when {
-                    codec.contains("FLAC") || codec.contains("ALAC") -> "Lossless"
-                    codec.contains("OPUS") -> codec
-                    codec.contains("AAC") -> codec
-                    codec.contains("MP4A") -> "AAC"
-                    codec.contains("VORBIS") -> "Vorbis"
-                    else -> codec
-                }
-                Surface(
-                    shape = RoundedCornerShape(4.dp),
-                    color = goldColor.copy(alpha = 0.12f),
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.graphic_eq),
-                            contentDescription = null,
-                            modifier = Modifier.size(14.dp),
-                            tint = goldColor.copy(alpha = 0.8f),
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Text(
-                            text = label,
-                            style = AppTypography.captionStyle,
-                            color = goldColor.copy(alpha = 0.8f),
-                        )
-                    }
-                }
-            }
-        } else null,
+        centerContent = null
     )
 
     Spacer(Modifier.height(12.dp))
 
     PlayerPlaybackControls(
-        playerDesignStyle = playerDesignStyle,
         playbackState = playbackState,
         isPlaying = isPlaying,
         isLoading = isLoading,
         repeatMode = repeatMode,
         canSkipPrevious = canSkipPrevious,
         canSkipNext = canSkipNext,
-        textButtonColor = goldColor,
-        iconButtonColor = goldColor,
-        textBackgroundColor = goldColor,
-        icBackgroundColor = effectiveIcBackgroundColor,
-        playPauseRoundness = playPauseRoundness,
         playerConnection = playerConnection,
-        currentSongSaved = currentSongSaved
+        horizontalPadding = horizontalPadding
     )
 }
+
+@Composable
+private fun BlurredThumbnail(
+    thumbnailUrl: String,
+    shouldApplyBlur: Boolean,
+    effectiveBlurRadius: Float
+) {
+    AsyncImage(
+        model = thumbnailUrl.highRes(),
+        contentDescription = "Blurred background",
+        contentScale = ContentScale.Crop,
+        modifier = Modifier.fillMaxSize().let {
+            if (shouldApplyBlur) it.blur(radius = effectiveBlurRadius.dp) else it
+        }
+    )
+}
+
 @Composable
 fun PlayerBackground(
     playerBackground: PlayerBackgroundStyle,
@@ -1820,15 +717,14 @@ fun PlayerBackground(
                 ) { thumbnailUrl ->
                     if (thumbnailUrl != null) {
                         Box(modifier = Modifier.fillMaxSize()) {
-                            AsyncImage(
-                                model = thumbnailUrl.highRes(),
-                                contentDescription = "Blurred background",
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize().let {
-                                    if (shouldApplyBlur) it.blur(radius = effectiveBlurRadius.dp) else it
-                                }
+                            BlurredThumbnail(
+                                thumbnailUrl = thumbnailUrl,
+                                shouldApplyBlur = shouldApplyBlur,
+                                effectiveBlurRadius = effectiveBlurRadius
                             )
-                            val overlayStops = PlayerBackgroundColorUtils.buildBlurOverlayStops(gradientColors)
+                            val overlayStops = remember(gradientColors) {
+                                PlayerBackgroundColorUtils.buildBlurOverlayStops(gradientColors)
+                            }
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
@@ -1854,18 +750,20 @@ fun PlayerBackground(
                 ) { colors ->
                     if (colors.isNotEmpty()) {
                         Box(modifier = Modifier.fillMaxSize()) {
-                            val gradientColorStops = if (colors.size >= 3) {
-                                arrayOf(
-                                    0.0f to colors[0].copy(alpha = 0.85f), 
-                                    0.5f to colors[1].copy(alpha = 0.65f),
-                                    1.0f to ArmoryColors.SurfaceBlack.copy(alpha = 0.95f) 
-                                )
-                            } else {
-                                arrayOf(
-                                    0.0f to colors[0].copy(alpha = 0.8f),
-                                    0.6f to colors[0].copy(alpha = 0.45f),
-                                    1.0f to ArmoryColors.SurfaceBlack
-                                )
+                            val gradientColorStops = remember(colors) {
+                                if (colors.size >= 3) {
+                                    arrayOf(
+                                        0.0f to colors[0].copy(alpha = 0.85f),
+                                        0.5f to colors[1].copy(alpha = 0.65f),
+                                        1.0f to ArmoryColors.SurfaceBlack.copy(alpha = 0.95f)
+                                    )
+                                } else {
+                                    arrayOf(
+                                        0.0f to colors[0].copy(alpha = 0.8f),
+                                        0.6f to colors[0].copy(alpha = 0.45f),
+                                        1.0f to ArmoryColors.SurfaceBlack
+                                    )
+                                }
                             }
                             Box(
                                 modifier = Modifier
@@ -1893,7 +791,9 @@ fun PlayerBackground(
                 ) { colors ->
                     if (colors.isNotEmpty()) {
                         val baseColor = PlayerBackgroundColorUtils.ensureComfortableColor(colors.first())
-                        val gradientStops = PlayerBackgroundColorUtils.buildColoringStops(baseColor)
+                        val gradientStops = remember(baseColor) {
+                            PlayerBackgroundColorUtils.buildColoringStops(baseColor)
+                        }
                         Box(modifier = Modifier.fillMaxSize()) {
                             Box(modifier = Modifier.fillMaxSize().background(baseColor))
                             Box(
@@ -1921,16 +821,14 @@ fun PlayerBackground(
                 ) { thumbnailUrl ->
                     if (thumbnailUrl != null) {
                         Box(modifier = Modifier.fillMaxSize()) {
-                            AsyncImage(
-                                model = thumbnailUrl.highRes(),
-                                contentDescription = "Blurred background",
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize().let {
-                                    if (shouldApplyBlur) it.blur(radius = effectiveBlurRadius.dp) else it
-                                }
+                            BlurredThumbnail(
+                                thumbnailUrl = thumbnailUrl,
+                                shouldApplyBlur = shouldApplyBlur,
+                                effectiveBlurRadius = effectiveBlurRadius
                             )
-                            val gradientColorStops =
+                            val gradientColorStops = remember(gradientColors) {
                                 PlayerBackgroundColorUtils.buildBlurGradientStops(gradientColors)
+                            }
                             Box(
                                 modifier = Modifier
                                     .fillMaxSize()
@@ -1956,23 +854,26 @@ fun PlayerBackground(
                 ) { uri ->
                     if (uri.isNotBlank()) {
                         Box(modifier = Modifier.fillMaxSize()) {
+                            val cm = remember(playerCustomContrast, playerCustomBrightness) {
+                                val t = (1f - playerCustomContrast) * 128f + (playerCustomBrightness - 1f) * 255f
+                                val matrix = floatArrayOf(
+                                    playerCustomContrast, 0f, 0f, 0f, t,
+                                    0f, playerCustomContrast, 0f, 0f, t,
+                                    0f, 0f, playerCustomContrast, 0f, t,
+                                    0f, 0f, 0f, 1f, 0f,
+                                )
+                                ColorMatrix(matrix)
+                            }
 
-                            val t = (1f - playerCustomContrast) * 128f + (playerCustomBrightness - 1f) * 255f
-                            val matrix = floatArrayOf(
-                                playerCustomContrast, 0f, 0f, 0f, t,
-                                0f, playerCustomContrast, 0f, 0f, t,
-                                0f, 0f, playerCustomContrast, 0f, t,
-                                0f, 0f, 0f, 1f, 0f,
-                            )
-
-                            val cm = ColorMatrix(matrix)
+                            val modelUri = remember(uri) { uri.toUri() }
+                            val effectiveCustomBlur = playerCustomBlur.coerceIn(0f, 48f)
 
                             AsyncImage(
-                                model = uri.toUri(),
+                                model = modelUri,
                                 contentDescription = "Custom background",
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier.fillMaxSize().let {
-                                    if (disableBlur) it else it.blur(radius = playerCustomBlur.dp)
+                                    if (disableBlur) it else it.blur(radius = effectiveCustomBlur.dp)
                                 },
                                 colorFilter = ColorFilter.colorMatrix(cm)
                             )
@@ -2115,56 +1016,56 @@ fun PlayerBackground(
                             label = "glowProgress"
                         )
 
-                        fun rotatedColorAt(index: Int): Color {
-                            val size = colors.size
-                            val idx = index.toFloat() + progress * size
-                            val a = kotlin.math.floor(idx).toInt() % size
-                            val b = (a + 1) % size
-                            val frac = idx - kotlin.math.floor(idx)
-                            return androidx.compose.ui.graphics.lerp(colors.getOrElse(a) { Color.DarkGray }, colors.getOrElse(b) { Color.DarkGray }, frac)
-                        }
-
-                        fun oscillate(min: Float, max: Float, phase: Float, speed: Float = 1f): Float {
-                            // speed MUST be an integer to ensure seamless looping when progress wraps from 1f to 0f.
-                            val v = kotlin.math.sin(2f * kotlin.math.PI.toFloat() * (progress * speed + phase)).toFloat()
-                            return min + (max - min) * ((v + 1f) * 0.5f)
-                        }
-
-                        val color1 = rotatedColorAt(0)
-                        val color2 = rotatedColorAt(1)
-                        val color3 = rotatedColorAt(2)
-                        val color4 = rotatedColorAt(3)
-                        val color5 = rotatedColorAt(4)
-                        val color6 = rotatedColorAt(5)
-
-                        val o1x = oscillate(0.0f, 1.0f, 0.00f, 1.0f)
-                        val o1y = oscillate(0.0f, 0.5f, 0.07f, 1.0f)
-                        val r1 = oscillate(0.8f, 1.6f, 0.12f, 1.0f)
-
-                        val o2x = oscillate(1.0f, 0.0f, 0.2f, 1.0f)
-                        val o2y = oscillate(0.5f, 1.0f, 0.25f, 1.0f)
-                        val r2 = oscillate(0.7f, 1.5f, 0.18f, 1.0f)
-
-                        val o3x = oscillate(0.2f, 0.8f, 0.33f, 1.0f)
-                        val o3y = oscillate(0.8f, 0.2f, 0.36f, 1.0f)
-                        val r3 = oscillate(0.6f, 1.4f, 0.29f, 1.0f)
-
-                        val o4x = oscillate(0.3f, 0.7f, 0.44f, 1.0f)
-                        val o4y = oscillate(0.2f, 0.8f, 0.41f, 1.0f)
-                        val r4 = oscillate(0.9f, 1.7f, 0.47f, 1.0f)
-
-                        val o5x = oscillate(0.4f, 0.6f, 0.55f, 1.0f)
-                        val o5y = oscillate(0.0f, 1.0f, 0.51f, 1.0f)
-                        val r5 = oscillate(0.7f, 1.5f, 0.58f, 1.0f)
-
-                        val o6x = oscillate(0.0f, 1.0f, 0.66f, 1.0f)
-                        val o6y = oscillate(0.5f, 0.7f, 0.62f, 1.0f)
-                        val r6 = oscillate(0.8f, 1.8f, 0.69f, 1.0f)
-
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .drawWithCache {
+                                .drawBehind {
+                                    val currentProgress = progress
+                                    fun rotatedColorAt(index: Int): Color {
+                                        val size = colors.size
+                                        val idx = index.toFloat() + currentProgress * size
+                                        val a = floor(idx).toInt() % size
+                                        val b = (a + 1) % size
+                                        val frac = idx - floor(idx)
+                                        return lerp(colors[a], colors[b], frac)
+                                    }
+
+                                    fun oscillate(min: Float, max: Float, phase: Float): Float {
+                                        val v = sin(2f * PI.toFloat() * (currentProgress + phase))
+                                        return min + (max - min) * ((v + 1f) * 0.5f)
+                                    }
+
+                                    val color1 = rotatedColorAt(0)
+                                    val color2 = rotatedColorAt(1)
+                                    val color3 = rotatedColorAt(2)
+                                    val color4 = rotatedColorAt(3)
+                                    val color5 = rotatedColorAt(4)
+                                    val color6 = rotatedColorAt(5)
+
+                                    val o1x = oscillate(0.0f, 1.0f, 0.00f)
+                                    val o1y = oscillate(0.0f, 0.5f, 0.07f)
+                                    val r1 = oscillate(0.8f, 1.6f, 0.12f)
+
+                                    val o2x = oscillate(1.0f, 0.0f, 0.2f)
+                                    val o2y = oscillate(0.5f, 1.0f, 0.25f)
+                                    val r2 = oscillate(0.7f, 1.5f, 0.18f)
+
+                                    val o3x = oscillate(0.2f, 0.8f, 0.33f)
+                                    val o3y = oscillate(0.8f, 0.2f, 0.36f)
+                                    val r3 = oscillate(0.6f, 1.4f, 0.18f)
+
+                                    val o4x = oscillate(0.3f, 0.7f, 0.44f)
+                                    val o4y = oscillate(0.2f, 0.8f, 0.41f)
+                                    val r4 = oscillate(0.9f, 1.7f, 0.47f)
+
+                                    val o5x = oscillate(0.4f, 0.6f, 0.55f)
+                                    val o5y = oscillate(0.0f, 1.0f, 0.51f)
+                                    val r5 = oscillate(0.7f, 1.5f, 0.58f)
+
+                                    val o6x = oscillate(0.0f, 1.0f, 0.66f)
+                                    val o6y = oscillate(0.5f, 0.7f, 0.62f)
+                                    val r6 = oscillate(0.8f, 1.8f, 0.69f)
+
                                     val width = size.width
                                     val height = size.height
                                     val baseColor = Color(0xFF050505)
@@ -2200,15 +1101,13 @@ fun PlayerBackground(
                                         radius = width * r6
                                     )
 
-                                    onDrawBehind {
-                                        drawRect(color = baseColor)
-                                        drawRect(brush = brush1)
-                                        drawRect(brush = brush2)
-                                        drawRect(brush = brush3)
-                                        drawRect(brush = brush4)
-                                        drawRect(brush = brush5)
-                                        drawRect(brush = brush6)
-                                    }
+                                    drawRect(color = baseColor)
+                                    drawRect(brush = brush1)
+                                    drawRect(brush = brush2)
+                                    drawRect(brush = brush3)
+                                    drawRect(brush = brush4)
+                                    drawRect(brush = brush5)
+                                    drawRect(brush = brush6)
                                 }
                         )
                     }

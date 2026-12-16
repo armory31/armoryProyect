@@ -94,10 +94,6 @@ fun NavGraphBuilder.navigationBuilder(
     composable("account") {
         AccountScreen(navController)
     }
-    // TEMPORAL-TEST
-    composable("style_showcase") {
-        StyleShowcaseScreen(navController)
-    }
     composable("new_release") {
         NewReleaseScreen(navController, scrollBehavior)
     }
@@ -325,7 +321,7 @@ fun NavGraphBuilder.navigationBuilder(
         MusicTogetherScreen(navController, scrollBehavior, initialCode = initialCode)
     }
     composable("settings/update") {
-        UpdateScreen(navController, scrollBehavior)
+        UpdateScreen(navController)
     }
     composable(
         route = "downloaded_origin/{type}/{originId}",

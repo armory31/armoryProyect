@@ -8,21 +8,21 @@ package com.ruben.spotitube.utils
 
 import androidx.datastore.preferences.core.edit
 import com.ruben.spotitube.App
-import com.ruben.spotitube.innertube.utils.runCatchingCancellable
 import com.ruben.spotitube.constants.GitHubReleasesEtagKey
 import com.ruben.spotitube.constants.GitHubReleasesFingerprintKey
 import com.ruben.spotitube.constants.GitHubReleasesJsonKey
 import com.ruben.spotitube.constants.GitHubReleasesLastCheckedAtKey
 import com.ruben.spotitube.constants.UpdateChannel
 import com.ruben.spotitube.constants.UpdateChannelKey
+import com.ruben.spotitube.innertube.utils.runCatchingCancellable
 import io.ktor.client.HttpClient
+import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.get
 import io.ktor.client.request.headers
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
@@ -79,11 +79,18 @@ private data class ReleasesNetworkResult(
 )
 
 object Updater {
-    private val client = HttpClient()
+    private val client = HttpClient {
+        install(HttpTimeout) {
+            connectTimeoutMillis = 10_000L
+            socketTimeoutMillis = 15_000L
+            requestTimeoutMillis = 20_000L
+        }
+    }
     private const val RELEASE_CACHE_CHECK_INTERVAL_MS: Long = 6 * 60 * 60 * 1000L
     var lastCheckTime = -1L
         private set
 
+    @Volatile
     private var cachedNightlyInfo: NightlyInfo? = null
 
     private data class SemVer(
@@ -295,21 +302,23 @@ object Updater {
             }.bodyAsText()
             val json = JSONObject(response)
 
-            // El JSON está en /nightly/update.json, pero el APK debe servirse sin /nightly/
-            val rawApkUrl = json.optString("apkUrl", "")
-            val fixedApkUrl = rawApkUrl.replace(
-                "https://pub-2218e6bbd5b948e1b5d882cf4d92086d.r2.dev/",
-                "https://pub-2218e6bbd5b948e1b5d882cf4d92086d.r2.dev/"
-            )
+            val versionName = json.optString("versionName", "").trim()
+            if (versionName.isEmpty()) {
+                throw IllegalStateException("Nightly version name is empty or missing")
+            }
 
-            NightlyInfo(
-                versionName = json.optString("versionName", "unknown"),
-                apkUrl = fixedApkUrl.ifEmpty {
+            val rawApkUrl = json.optString("apkUrl", "")
+
+            val nightly = NightlyInfo(
+                versionName = versionName,
+                apkUrl = rawApkUrl.ifEmpty {
                     "https://pub-2218e6bbd5b948e1b5d882cf4d92086d.r2.dev/app-universal-release.apk"
                 },
                 changelog = json.optString("changelog", "").takeIf { it.isNotEmpty() },
                 publishedAt = json.optString("publishedAt", "")
             )
+            cachedNightlyInfo = nightly
+            nightly
         }
     }
 
@@ -354,7 +363,6 @@ object Updater {
             }
             UpdateChannel.NIGHTLY -> {
                 val nightly = fetchNightlyJson().getOrThrow()
-                cachedNightlyInfo = nightly
                 ReleaseInfo(
                     tagName = nightly.versionName,
                     name = nightly.versionName,
@@ -410,7 +418,6 @@ object Updater {
         return if (!isNewerVersion(nightly.versionName, currentVersionName)) {
             null
         } else {
-            cachedNightlyInfo = nightly
             UpdateInfo(
                 tagName        = nightly.versionName,
                 versionName    = nightly.versionName,
@@ -431,7 +438,7 @@ object Updater {
         val fallback =
             "https://github.com/armory31/armoryProyect/releases/download/$tagName/$APK_ASSET_NAME"
 
-        return runCatching {
+        return runCatchingCancellable {
             val response = client.get(
                 "https://api.github.com/repos/armory31/armoryProyect/releases/tags/$tagName"
             ) {
@@ -441,12 +448,12 @@ object Updater {
                 }
             }.bodyAsText()
 
-            val assets = JSONObject(response).optJSONArray("assets") ?: return@runCatching fallback
+            val assets = JSONObject(response).optJSONArray("assets") ?: return@runCatchingCancellable fallback
 
             for (i in 0 until assets.length()) {
                 val asset = assets.getJSONObject(i)
                 if (asset.optString("name").equals(APK_ASSET_NAME, ignoreCase = true)) {
-                    return@runCatching asset.optString("browser_download_url", fallback)
+                    return@runCatchingCancellable asset.optString("browser_download_url", fallback)
                 }
             }
             fallback
@@ -483,13 +490,17 @@ object Updater {
             commits
         }
 
-    fun getLatestDownloadUrl(): String {
-        val channel = runBlocking {
-            kotlin.runCatching { getCurrentUpdateChannel() }.getOrDefault(UpdateChannel.STABLE)
-        }
+    suspend fun getLatestDownloadUrl(): String {
+        val channel = runCatchingCancellable { getCurrentUpdateChannel() }.getOrDefault(UpdateChannel.STABLE)
         return when (channel) {
             UpdateChannel.STABLE -> {
-                "https://github.com/armory31/armoryProyect/releases/latest/download/$APK_ASSET_NAME"
+                val cachedReleases = getCachedReleases()
+                val latest = findLatestRelease(cachedReleases)
+                if (latest != null && latest.tagName.isNotBlank()) {
+                    "https://github.com/armory31/armoryProyect/releases/download/${latest.tagName}/$APK_ASSET_NAME"
+                } else {
+                    "https://github.com/armory31/armoryProyect/releases/latest/download/$APK_ASSET_NAME"
+                }
             }
             UpdateChannel.NIGHTLY -> {
                 cachedNightlyInfo?.apkUrl
@@ -502,9 +513,9 @@ object Updater {
         perPage: Int = 30,
         forceRefresh: Boolean = false,
     ): Result<List<ReleaseInfo>> =
-        runCatching {
+        runCatchingCancellable {
             if (getCurrentUpdateChannel() == UpdateChannel.NIGHTLY) {
-                return@runCatching emptyList()
+                return@runCatchingCancellable emptyList()
             }
 
             val now = System.currentTimeMillis()
@@ -516,24 +527,24 @@ object Updater {
             val cachedReleases =
                 cachedJson
                     ?.takeIf { it.isNotBlank() }
-                    ?.let { runCatching { parseReleasesJson(it) }.getOrNull() }
+                    ?.let { runCatchingCancellable { parseReleasesJson(it) }.getOrNull() }
 
             val shouldCheckNetwork =
                 forceRefresh || cachedJson.isNullOrBlank() || (now - lastCheckedAt) >= RELEASE_CACHE_CHECK_INTERVAL_MS
 
             if (!shouldCheckNetwork) {
                 lastCheckTime = now
-                return@runCatching cachedReleases ?: emptyList()
+                return@runCatchingCancellable cachedReleases ?: emptyList()
             }
 
-            val networkResult = runCatching {
-                fetchReleasesNetwork(perPage = perPage, cachedEtag = cachedEtag)
+            val networkResult = runCatchingCancellable {
+                fetchReleasesNetwork(perPage = perPage, cachedEtag = if (cachedReleases != null) cachedEtag else null)
             }.getOrNull()
 
             if (networkResult == null) {
                 if (cachedReleases != null) {
                     lastCheckTime = now
-                    return@runCatching cachedReleases
+                    return@runCatchingCancellable cachedReleases
                 }
                 throw IllegalStateException("Failed to fetch releases")
             }
@@ -546,7 +557,7 @@ object Updater {
                     }
                     if (cachedReleases != null) {
                         lastCheckTime = now
-                        return@runCatching cachedReleases
+                        return@runCatchingCancellable cachedReleases
                     }
                     throw IllegalStateException("Release cache is empty")
                 }

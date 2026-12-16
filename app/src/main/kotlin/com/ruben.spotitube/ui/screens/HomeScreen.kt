@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
+import kotlinx.coroutines.flow.flowOf
 import com.ruben.spotitube.ui.LocalPlayerAwareWindowInsets
 import com.ruben.spotitube.ui.LocalPlayerConnection
 import com.ruben.spotitube.ArmoryColors
@@ -66,11 +67,14 @@ fun HomeScreen(
         onVisible()
     }
     val menuState = LocalMenuState.current
-    val playerConnection = LocalPlayerConnection.current ?: return
+    val playerConnection = LocalPlayerConnection.current
     val haptic = LocalHapticFeedback.current
 
-    val isPlaying by playerConnection.isPlaying.collectAsStateWithLifecycle()
-    val mediaMetadata by playerConnection.mediaMetadata.collectAsStateWithLifecycle()
+    val isPlayingFlow = remember(playerConnection) { playerConnection?.isPlaying ?: flowOf(false) }
+    val isPlaying by isPlayingFlow.collectAsStateWithLifecycle(initialValue = false)
+
+    val mediaMetadataFlow = remember(playerConnection) { playerConnection?.mediaMetadata ?: flowOf(null) }
+    val mediaMetadata by mediaMetadataFlow.collectAsStateWithLifecycle(initialValue = null)
 
     val quickPicks by viewModel.quickPicks.collectAsStateWithLifecycle()
     val homePage by viewModel.homePage.collectAsStateWithLifecycle()

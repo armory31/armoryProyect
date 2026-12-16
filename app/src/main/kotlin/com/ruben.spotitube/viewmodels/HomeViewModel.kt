@@ -24,13 +24,10 @@ import com.ruben.spotitube.db.entities.SavedSongEntity
 import com.ruben.spotitube.db.entities.Song
 import com.ruben.spotitube.extensions.toEnum
 import com.ruben.spotitube.innertube.YouTube
-import com.ruben.spotitube.innertube.models.ArtistItem
 import com.ruben.spotitube.innertube.models.AlbumItem
 import com.ruben.spotitube.innertube.models.SongItem
 import com.ruben.spotitube.models.toSong
 import com.ruben.spotitube.models.toAlbum
-import com.ruben.spotitube.innertube.models.WatchEndpoint
-import com.ruben.spotitube.innertube.models.YTItem
 import com.ruben.spotitube.innertube.models.filterVideo
 import com.ruben.spotitube.innertube.pages.HomePage
 import com.ruben.spotitube.models.ItemMetadata
@@ -53,7 +50,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -66,7 +62,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
-import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import javax.inject.Inject
 import kotlin.time.Duration.Companion.milliseconds
@@ -442,33 +437,6 @@ class HomeViewModel @Inject constructor(
                 refreshOnScreenArtists(initial3Recs, initial3Recs, hideVideo)
             }
 
-            // TEMPORAL-TEST
-            viewModelScope.launch(Dispatchers.IO) {
-                kotlinx.coroutines.delay(1000)
-                val currentRecs = _similarRecommendations.value.orEmpty()
-                if (currentRecs.isNotEmpty()) {
-                    val firstRec = currentRecs.first()
-                    val cal = java.util.Calendar.getInstance()
-                    val curMonthIdx = cal.get(java.util.Calendar.YEAR) * 12 + cal.get(java.util.Calendar.MONTH)
-                    val dummyId = "test_dummy_new_release_${System.currentTimeMillis()}"
-                    val dummyItem = com.ruben.spotitube.innertube.models.AlbumItem(
-                        browseId = dummyId,
-                        playlistId = "VL$dummyId",
-                        id = dummyId,
-                        title = "🔥 Nuevo Lanzamiento (Test)",
-                        artists = listOf(com.ruben.spotitube.innertube.models.Artist(firstRec.title.title, firstRec.title.id)),
-                        year = cal.get(java.util.Calendar.YEAR),
-                        thumbnail = firstRec.title.thumbnailUrl ?: "",
-                        explicit = false,
-                        monthIndex = curMonthIdx,
-                    )
-                    val updatedItems = (listOf(dummyItem) + firstRec.items).distinctBy { it.id }.take(4)
-                    val updatedRec = firstRec.copy(items = updatedItems)
-                    val updatedList = listOf(updatedRec) + currentRecs.drop(1)
-
-                    _similarRecommendations.value = updatedList
-                }
-            }
 
         } catch (e: CancellationException) {
             throw e

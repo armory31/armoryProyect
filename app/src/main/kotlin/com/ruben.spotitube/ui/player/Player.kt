@@ -224,7 +224,6 @@ fun BottomSheetPlayer(
     val libraryStateHolder = LocalLibraryStateHolder.current
     val isSavedInLibrary by libraryStateHolder.isSavedSong(mediaMetadata?.id ?: "").collectAsStateWithLifecycle(initialValue = false)
     val currentSongSaved = isSavedInLibrary
-    val currentFormat by playerConnection.currentFormat.collectAsStateWithLifecycle(initialValue = null)
     val queueWindows by playerConnection.queueWindows.collectAsStateWithLifecycle()
     val currentWindowIndex by playerConnection.currentWindowIndex.collectAsStateWithLifecycle()
 
@@ -763,7 +762,6 @@ fun BottomSheetPlayer(
         val controlsContent: @Composable ColumnScope.(MediaMetadata) -> Unit = { mediaMetadata ->
             PlayerControlsContent(
                 mediaMetadata = mediaMetadata,
-                playerDesignStyle = playerDesignStyle,
                 sliderStyle = sliderStyle,
                 playbackState = playbackState,
                 isPlaying = isPlaying,
@@ -771,10 +769,6 @@ fun BottomSheetPlayer(
                 repeatMode = repeatMode,
                 canSkipPrevious = canSkipPrevious,
                 canSkipNext = canSkipNext,
-                textButtonColor = textButtonColor,
-                iconButtonColor = iconButtonColor,
-                textBackgroundColor = textBackgroundColor,
-                icBackgroundColor = icBackgroundColor,
                 sliderPosition = sliderPosition,
                 position = position,
                 duration = duration,
@@ -787,11 +781,10 @@ fun BottomSheetPlayer(
                 context = context,
                 onSliderValueChange = onSliderValueChange,
                 onSliderValueChangeFinished = onSliderValueChangeFinished,
-                currentFormat = if (playerDesignStyle == PlayerDesignStyle.V7) currentFormat else null,
             )
         }
 
-        if (!state.isCollapsed && playerDesignStyle != PlayerDesignStyle.V5 && playerDesignStyle != PlayerDesignStyle.V7) {
+        if (!state.isCollapsed) {
             PlayerBackground(
                 playerBackground = playerBackground,
                 mediaMetadata = mediaMetadata,
@@ -805,297 +798,76 @@ fun BottomSheetPlayer(
             )
         }
 
-// distance
-
         when (LocalConfiguration.current.orientation) {
             Configuration.ORIENTATION_LANDSCAPE -> {
-                when (playerDesignStyle) {
-                    PlayerDesignStyle.V5 -> {
-                        val littleBackground = MaterialTheme.colorScheme.primaryContainer
-                        val littleTextColor = MaterialTheme.colorScheme.onPrimaryContainer
-                        val displayPositionMs = sliderPosition ?: position
-                        val progressFraction =
-                            remember(displayPositionMs, duration) {
-                                if (duration <= 0L) 0f
-                                else (displayPositionMs.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
-                            }
-                        val progressOverlayColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
-
-                        Box(
-                            modifier =
-                                Modifier
-                                    .fillMaxSize()
-                                    .background(littleBackground),
-                        ) {
-                            Box(
-                                modifier =
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .fillMaxHeight(progressFraction)
-                                        .align(Alignment.TopStart)
-                                        .background(progressOverlayColor),
-                            )
-                            Box(
-                                modifier =
-                                    Modifier
-                                        .fillMaxSize()
-                                        .littlePlayerOverlayGestures(
-                                            seekEnabled = seekEnabled,
-                                            durationMs = duration,
-                                            progressFraction = progressFraction,
-                                            canSkipPrevious = canSkipPrevious,
-                                            canSkipNext = canSkipNext,
-                                            onSeekToPositionMs = updatedOnSliderValueChange,
-                                            onSeekFinished = updatedOnSliderValueChangeFinished,
-                                            onSkipPrevious = playerConnection::seekToPrevious,
-                                            onSkipNext = playerConnection::seekToNext,
-                                        )
-                                        .windowInsetsPadding(
-                                            WindowInsets.systemBars.only(
-                                                WindowInsetsSides.Horizontal + WindowInsetsSides.Top + WindowInsetsSides.Bottom
-                                            )
-                                        ),
-                            ) {
-                                enrichedMetadata?.let { metadata ->
-                                    LittlePlayerContent(
-                                        mediaMetadata = metadata,
-                                        sliderPosition = sliderPosition,
-                                        positionMs = position,
-                                        durationMs = duration,
-                                        textColor = littleTextColor,
-                                        saved = currentSongSaved,
-                                        onCollapse = state::collapseSoft,
-                                        onToggleSaved = playerConnection::toggleSongSaved,
-                                        onExpandQueue = queueSheetState::expandSoft,
-                                        onMenuClick = {
-                                            menuState.show {
-                                                PlayerMenu(
-                                                    mediaMetadata = metadata,
-                                                    navController = navController,
-                                                    playerBottomSheetState = state,
-                                                    onShowDetailsDialog = {
-                                                        bottomSheetPageState.show {
-                                                            ShowMediaInfo(metadata.id)
-                                                        }
-                                                    },
-                                                    onDismiss = menuState::dismiss
-                                                )
-                                            }
-                                        },
+                Row(
+                    modifier =
+                        Modifier
+                            .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal))
+                            .padding(bottom = queueSheetState.collapsedBound + 48.dp),
+                ) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        val screenWidth = LocalConfiguration.current.screenWidthDp
+                        val thumbnailSize = (screenWidth * 0.4).dp
+                        Thumbnail(
+                            sliderPositionProvider = { sliderPosition },
+                            modifier = Modifier.size(thumbnailSize),
+                            isPlayerExpanded = state.isExpanded
+                        )
+                    }
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .windowInsetsPadding(
+                                    WindowInsets.systemBars.only(
+                                        WindowInsetsSides.Top
                                     )
-                                }
-                            }
+                                ),
+                    ) {
+                        Spacer(Modifier.weight(1f))
+
+                        enrichedMetadata?.let {
+                            controlsContent(it)
                         }
-                    }
-                    PlayerDesignStyle.V7 -> {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize(),
-                        ) {
-                            V7PlayerBackdrop(
-                                thumbnailUrl = mediaMetadata?.thumbnailUrl,
-                                disableBlur = disableBlur,
-                                label = "v7BackdropLandscape",
-                            )
 
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                modifier = Modifier
-                                    .align(Alignment.BottomCenter)
-                                    .padding(bottom = queueSheetState.collapsedBound)
-                                    .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
-                                    .nestedScroll(state.preUpPostDownNestedScrollConnection),
-                            ) {
-                                enrichedMetadata?.let {
-                                    controlsContent(it)
-                                }
-
-                                Spacer(Modifier.height(16.dp))
-                            }
-                        }
-                    }
-                    else -> {
-                        Row(
-                            modifier =
-                                Modifier
-                                    .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal))
-                                    .padding(bottom = queueSheetState.collapsedBound + 48.dp),
-                        ) {
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier.weight(1f),
-                            ) {
-                                val screenWidth = LocalConfiguration.current.screenWidthDp
-                                val thumbnailSize = (screenWidth * 0.4).dp
-                                Thumbnail(
-                                    sliderPositionProvider = { sliderPosition },
-                                    modifier = Modifier.size(thumbnailSize),
-                                    isPlayerExpanded = state.isExpanded
-                                )
-                            }
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                modifier =
-                                    Modifier
-                                        .weight(1f)
-                                        .windowInsetsPadding(
-                                            WindowInsets.systemBars.only(
-                                                WindowInsetsSides.Top
-                                            )
-                                        ),
-                            ) {
-                                Spacer(Modifier.weight(1f))
-
-                                enrichedMetadata?.let {
-                                    controlsContent(it)
-                                }
-
-                                Spacer(Modifier.weight(1f))
-                            }
-                        }
+                        Spacer(Modifier.weight(1f))
                     }
                 }
             }
 
             else -> {
-                when (playerDesignStyle) {
-                    PlayerDesignStyle.V5 -> {
-                        val littleBackground = MaterialTheme.colorScheme.primaryContainer
-                        val littleTextColor = MaterialTheme.colorScheme.onPrimaryContainer
-                        val displayPositionMs = sliderPosition ?: position
-                        val progressFraction =
-                            remember(displayPositionMs, duration) {
-                                if (duration <= 0L) 0f
-                                else (displayPositionMs.toFloat() / duration.toFloat()).coerceIn(0f, 1f)
-                            }
-                        val progressOverlayColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
-                        val seekEnabled = duration > 0L
-
-                        Box(
-                            modifier =
-                                Modifier
-                                    .fillMaxSize()
-                                    .background(littleBackground),
-                        ) {
-                            Box(
-                                modifier =
-                                    Modifier
-                                        .fillMaxWidth()
-                                        .fillMaxHeight(progressFraction)
-                                        .align(Alignment.TopStart)
-                                        .background(progressOverlayColor),
-                            )
-                            Box(
-                                modifier =
-                                    Modifier
-                                        .fillMaxSize()
-                                        .littlePlayerOverlayGestures(
-                                            seekEnabled = seekEnabled,
-                                            durationMs = duration,
-                                            progressFraction = progressFraction,
-                                            canSkipPrevious = canSkipPrevious,
-                                            canSkipNext = canSkipNext,
-                                            onSeekToPositionMs = updatedOnSliderValueChange,
-                                            onSeekFinished = updatedOnSliderValueChangeFinished,
-                                            onSkipPrevious = playerConnection::seekToPrevious,
-                                            onSkipNext = playerConnection::seekToNext,
-                                        )
-                                        .windowInsetsPadding(
-                                            WindowInsets.systemBars.only(
-                                                WindowInsetsSides.Horizontal + WindowInsetsSides.Top + WindowInsetsSides.Bottom
-                                            )
-                                        ),
-                            ) {
-                                enrichedMetadata?.let { metadata ->
-                                    LandscapeLikeBox(modifier = Modifier.fillMaxSize()) {
-                                        LittlePlayerContent(
-                                            mediaMetadata = metadata,
-                                            sliderPosition = sliderPosition,
-                                            positionMs = position,
-                                            durationMs = duration,
-                                            textColor = littleTextColor,
-                                            saved = currentSongSaved,
-                                            onCollapse = state::collapseSoft,
-                                            onToggleSaved = playerConnection::toggleSongSaved,
-                                            onExpandQueue = queueSheetState::expandSoft,
-                                            onMenuClick = {
-                                                menuState.show {
-                                                    PlayerMenu(
-                                                        mediaMetadata = metadata,
-                                                        navController = navController,
-                                                        playerBottomSheetState = state,
-                                                        onShowDetailsDialog = {
-                                                            bottomSheetPageState.show {
-                                                                ShowMediaInfo(metadata.id)
-                                                            }
-                                                        },
-                                                        onDismiss = menuState::dismiss
-                                                    )
-                                                }
-                                            },
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    PlayerDesignStyle.V7 -> {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize(),
-                        ) {
-                            V7PlayerBackdrop(
-                                thumbnailUrl = mediaMetadata?.thumbnailUrl,
-                                disableBlur = disableBlur,
-                                label = "v7BackdropPortrait",
-                            )
-
-                            Column(
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                modifier = Modifier
-                                    .align(Alignment.BottomCenter)
-                                    .padding(bottom = queueSheetState.collapsedBound)
-                                    .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal))
-                                    .nestedScroll(state.preUpPostDownNestedScrollConnection),
-                            ) {
-                                enrichedMetadata?.let {
-                                    controlsContent(it)
-                                }
-
-                                Spacer(Modifier.height(24.dp))
-                            }
-                        }
-                    }
-                    else -> {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            modifier =
-                                Modifier
-                                    .windowInsetsPadding(
-                                        WindowInsets.systemBars.only(
-                                            WindowInsetsSides.Horizontal
-                                        )
-                                    )
-                                    .padding(bottom = queueSheetState.collapsedBound),
-                        ) {
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier.weight(1f),
-                            ) {
-                                Thumbnail(
-                                    sliderPositionProvider = { sliderPosition },
-                                    modifier = Modifier.nestedScroll(state.preUpPostDownNestedScrollConnection),
-                                    isPlayerExpanded = state.isExpanded
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier =
+                        Modifier
+                            .windowInsetsPadding(
+                                WindowInsets.systemBars.only(
+                                    WindowInsetsSides.Horizontal
                                 )
-                            }
-
-                            enrichedMetadata?.let {
-                                controlsContent(it)
-                            }
-
-                            Spacer(Modifier.height(30.dp))
-                        }
+                            )
+                            .padding(bottom = queueSheetState.collapsedBound),
+                ) {
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Thumbnail(
+                            sliderPositionProvider = { sliderPosition },
+                            modifier = Modifier.nestedScroll(state.preUpPostDownNestedScrollConnection),
+                            isPlayerExpanded = state.isExpanded
+                        )
                     }
+
+                    enrichedMetadata?.let {
+                        controlsContent(it)
+                    }
+
+                    Spacer(Modifier.height(30.dp))
                 }
             }
         }

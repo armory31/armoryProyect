@@ -4,15 +4,12 @@
  * Licensed Under GPL-3.0 | see git history for contributors
  */
 
-
-
 package com.ruben.spotitube.utils
 
-import android.app.NotificationChannel
-import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import androidx.core.app.NotificationChannelCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.datastore.preferences.core.edit
@@ -27,36 +24,33 @@ import com.ruben.spotitube.BuildConfig
 import com.ruben.spotitube.MainActivity
 import com.ruben.spotitube.R
 import com.ruben.spotitube.constants.LastNotifiedVersionKey
-import com.ruben.spotitube.constants.LastUpdateCheckKey
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.launch
+import com.ruben.spotitube.constants.LastPushedVersionKey
 import java.util.concurrent.TimeUnit
 import androidx.core.net.toUri
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.flow.first
+import timber.log.Timber
 
 object UpdateNotificationManager {
     private const val CHANNEL_ID = "update_notification_channel"
     private const val NOTIFICATION_ID = 9999
     private const val WORK_NAME = "update_check_work_v2"
-    private const val CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000L
 
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    @Volatile
+    var isAppVisible = false
 
-    fun createNotificationChannel(context: Context) {
+    private fun createNotificationChannel(context: Context) {
         val name = context.getString(R.string.update_notification_channel_name)
         val descriptionText = context.getString(R.string.update_notification_channel_desc)
-        val importance = NotificationManager.IMPORTANCE_DEFAULT
-        val channel = NotificationChannel(CHANNEL_ID, name, importance).apply {
-            description = descriptionText
-        }
-        val notificationManager = context.getSystemService(NotificationManager::class.java)
-        notificationManager?.createNotificationChannel(channel)
+        val channel = NotificationChannelCompat.Builder(CHANNEL_ID, NotificationManagerCompat.IMPORTANCE_DEFAULT)
+            .setName(name)
+            .setDescription(descriptionText)
+            .build()
+        NotificationManagerCompat.from(context).createNotificationChannel(channel)
     }
 
     fun schedulePeriodicUpdateCheck(context: Context) {
+        Timber.d("UpdateCheck: schedulePeriodicUpdateCheck called")
         WorkManager.getInstance(context).cancelUniqueWork("update_check_work")
 
         val constraints = Constraints.Builder()
@@ -73,71 +67,65 @@ object UpdateNotificationManager {
 
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(
             WORK_NAME,
-            ExistingPeriodicWorkPolicy.KEEP,
+            ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE,
             updateCheckRequest
         )
     }
 
-    fun checkNow(context: Context) {
+    fun checkOnLaunch(context: Context) {
+        Timber.d("UpdateCheck: checkOnLaunch called")
         val constraints = Constraints.Builder()
             .setRequiredNetworkType(NetworkType.CONNECTED)
             .build()
 
         val request = OneTimeWorkRequestBuilder<UpdateCheckWorker>()
             .setConstraints(constraints)
+            .setInitialDelay(15, TimeUnit.SECONDS)
             .build()
 
         WorkManager.getInstance(context).enqueueUniqueWork(
-            "update_check_now",
-            ExistingWorkPolicy.REPLACE,
+            "update_check_on_launch",
+            ExistingWorkPolicy.KEEP,
             request
         )
     }
 
-    fun cancelPeriodicUpdateCheck(context: Context) {
-        WorkManager.getInstance(context).cancelUniqueWork(WORK_NAME)
-    }
-
-    fun checkForUpdates(context: Context) {
-        scope.launch {
-            try {
-                val dataStore = context.dataStore
-
-                schedulePeriodicUpdateCheck(context)
-
-                val lastCheck = dataStore.data.map { it[LastUpdateCheckKey] ?: 0L }.first()
-                val now = System.currentTimeMillis()
-
-                if (now - lastCheck < CHECK_INTERVAL_MS) return@launch
-
-                dataStore.edit { it[LastUpdateCheckKey] = now }
-
-                Updater.getLatestVersionName().onSuccess { latestVersion ->
-                    if (Updater.isNewerVersion(latestVersion, BuildConfig.VERSION_NAME)) {
-                        notifyIfNewVersion(context, latestVersion)
-                    }
-                }
-            } catch (_: Exception) {
-                // Silently fail
-            }
-        }
-    }
-
     suspend fun notifyIfNewVersion(context: Context, latestVersion: String) {
         try {
-            val dataStore = context.dataStore
-            val lastNotified = dataStore.data.map { it[LastNotifiedVersionKey] ?: "" }.first()
-
-            if (latestVersion != lastNotified && Updater.isNewerVersion(latestVersion, BuildConfig.VERSION_NAME)) {
-                showUpdateNotification(context, latestVersion)
-                dataStore.edit { it[LastNotifiedVersionKey] = latestVersion }
+            val isNewer = Updater.isNewerVersion(latestVersion, BuildConfig.VERSION_NAME)
+            if (isNewer) {
+                context.dataStore.edit { preferences ->
+                    preferences[LastNotifiedVersionKey] = latestVersion
+                }
             }
-        } catch (_: Exception) {
-            // Silently fail
+
+            val areNotificationsEnabled = NotificationManagerCompat.from(context).areNotificationsEnabled()
+            var pushed = false
+
+            if (!isAppVisible && areNotificationsEnabled && isNewer) {
+                context.dataStore.edit { preferences ->
+                    val lastPushed = preferences[LastPushedVersionKey] ?: ""
+                    if (lastPushed != latestVersion) {
+                        preferences[LastPushedVersionKey] = latestVersion
+                        pushed = true
+                    }
+                }
+                if (pushed) {
+                    showUpdateNotification(context, latestVersion)
+                }
+            }
+
+            val prefs = context.dataStore.data.first()
+            val currentNotified = prefs[LastNotifiedVersionKey] ?: ""
+            val currentPushed = prefs[LastPushedVersionKey] ?: ""
+            Timber.d("UpdateCheck: notifyIfNewVersion latestVersion=$latestVersion, LastNotifiedVersionKey=$currentNotified, LastPushedVersionKey=$currentPushed, isAppVisible=$isAppVisible, areNotificationsEnabled=$areNotificationsEnabled, published=$pushed")
+        } catch (e: Exception) {
+            if (e is CancellationException) throw e
+            Timber.e(e, "UpdateCheck: error in notifyIfNewVersion")
         }
     }
 
-    private fun showUpdateNotification(context: Context, newVersion: String) {
+    private suspend fun showUpdateNotification(context: Context, newVersion: String) {
         createNotificationChannel(context)
 
         val openAppIntent = Intent(context, MainActivity::class.java).apply {
@@ -151,7 +139,9 @@ object UpdateNotificationManager {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val downloadIntent = Intent(Intent.ACTION_VIEW, Updater.getLatestDownloadUrl().toUri())
+        val downloadIntent = Intent(Intent.ACTION_VIEW, Updater.getLatestDownloadUrl().toUri()).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK
+        }
         val downloadPendingIntent = PendingIntent.getActivity(
             context,
             1,
@@ -160,7 +150,7 @@ object UpdateNotificationManager {
         )
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.armory_logo)
+            .setSmallIcon(R.drawable.small_icon)
             .setContentTitle(context.getString(R.string.update_notification_title))
             .setContentText(context.getString(R.string.update_notification_text, newVersion))
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)

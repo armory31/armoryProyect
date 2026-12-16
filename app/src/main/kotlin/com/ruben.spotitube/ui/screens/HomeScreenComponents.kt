@@ -139,7 +139,7 @@ fun QuickPicksSection(
     mediaMetadata: MediaMetadata?,
     isPlaying: Boolean,
     navController: NavController,
-    playerConnection: PlayerConnection,
+    playerConnection: PlayerConnection?,
     menuState: MenuState,
     haptic: HapticFeedback,
     metadataMap: Map<String, ItemMetadata> = emptyMap(),
@@ -170,9 +170,9 @@ fun QuickPicksSection(
                 .combinedClickable(
                     onClick = {
                         if (isActive) {
-                            playerConnection.player.togglePlayPause()
+                            playerConnection?.player?.togglePlayPause()
                         } else {
-                            playerConnection.playQueue(YouTubeQueue.radio(song.toMediaMetadata()))
+                            playerConnection?.playQueue(YouTubeQueue.radio(song.toMediaMetadata()))
                         }
                     },
                     onLongClick = {
@@ -263,7 +263,7 @@ fun SpeedDialSection(
     mediaMetadata: MediaMetadata?,
     isPlaying: Boolean,
     navController: NavController,
-    playerConnection: PlayerConnection,
+    playerConnection: PlayerConnection?,
     menuState: MenuState,
     haptic: HapticFeedback,
     metadataMap: Map<String, ItemMetadata> = emptyMap(),
@@ -283,7 +283,7 @@ fun SpeedDialSection(
     @SuppressLint("LocalContextGetResourceValueCall")
     fun playSpeedDialQueue(startIndex: Int) {
         if (speedDialSongs.isEmpty()) return
-        playerConnection.playQueue(
+        playerConnection?.playQueue(
             ListQueue(
                 title = context.getString(R.string.speed_dial),
                 items = speedDialSongs.map { it.toMediaItem() },
@@ -354,7 +354,7 @@ fun SpeedDialSection(
                                 when (item) {
                                     is Song -> {
                                         if (isActive) {
-                                            playerConnection.player.togglePlayPause()
+                                            playerConnection?.player?.togglePlayPause()
                                         } else {
                                             val songIndex = speedDialIndexById[item.id] ?: 0
                                             playSpeedDialQueue(songIndex)
@@ -514,7 +514,7 @@ fun KeepListeningSection(
     mediaMetadata: MediaMetadata?,
     isPlaying: Boolean,
     navController: NavController,
-    playerConnection: PlayerConnection,
+    playerConnection: PlayerConnection?,
     menuState: MenuState,
     haptic: HapticFeedback,
     scope: CoroutineScope,
@@ -570,7 +570,7 @@ fun KeepListeningSection(
 @Composable
 fun ContinueListeningSection(
     entries: List<ContinueListeningEntry>,
-    playerConnection: PlayerConnection,
+    playerConnection: PlayerConnection?,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -594,7 +594,7 @@ fun ContinueListeningSection(
                     .border(BorderStroke(1.dp, ArmoryColors.SurfaceBorder), RoundedCornerShape(16.dp))
                     .clickable {
                         val start = entry.items.indexOfFirst { it.id == entry.currentSongId }.coerceAtLeast(0)
-                        playerConnection.playQueue(
+                        playerConnection?.playQueue(
                             ListQueue(
                                 title = entry.title,
                                 items = entry.items.map { it.toMediaItem() },
@@ -761,7 +761,7 @@ fun SimilarRecommendationsSection(
     mediaMetadata: MediaMetadata?,
     isPlaying: Boolean,
     navController: NavController,
-    playerConnection: PlayerConnection,
+    playerConnection: PlayerConnection?,
     menuState: MenuState,
     haptic: HapticFeedback,
     scope: CoroutineScope,
@@ -838,7 +838,7 @@ private fun YouTubeGridItemWrapper(
     mediaMetadata: MediaMetadata?,
     isPlaying: Boolean,
     navController: NavController,
-    playerConnection: PlayerConnection,
+    playerConnection: PlayerConnection?,
     menuState: MenuState,
     haptic: HapticFeedback,
     scope: CoroutineScope,
@@ -871,7 +871,7 @@ private fun YouTubeGridItemWrapper(
             modifier = Modifier.combinedClickable(
                 onClick = {
                     when (item) {
-                        is SongItem -> playerConnection.playQueue(
+                        is SongItem -> playerConnection?.playQueue(
                             YouTubeQueue(
                                 item.endpoint ?: WatchEndpoint(videoId = item.id),
                                 item.toMediaMetadata()
@@ -942,7 +942,7 @@ private fun LocalGridItem(
     mediaMetadata: MediaMetadata?,
     isPlaying: Boolean,
     navController: NavController,
-    playerConnection: PlayerConnection,
+    playerConnection: PlayerConnection?,
     menuState: MenuState,
     haptic: HapticFeedback,
     scope: CoroutineScope,
@@ -964,9 +964,9 @@ private fun LocalGridItem(
                     .combinedClickable(
                         onClick = {
                             if (item.id == mediaMetadata?.id) {
-                                playerConnection.player.togglePlayPause()
+                                playerConnection?.player?.togglePlayPause()
                             } else {
-                                playerConnection.playQueue(YouTubeQueue.radio(item.toMediaMetadata()))
+                                playerConnection?.playQueue(YouTubeQueue.radio(item.toMediaMetadata()))
                             }
                         },
                         onLongClick = {
@@ -1070,7 +1070,7 @@ fun LazyListScope.similarRecommendationsContainer(
     mediaMetadata: MediaMetadata?,
     isPlaying: Boolean,
     navController: NavController,
-    playerConnection: PlayerConnection,
+    playerConnection: PlayerConnection?,
     menuState: MenuState,
     haptic: HapticFeedback,
     scope: CoroutineScope

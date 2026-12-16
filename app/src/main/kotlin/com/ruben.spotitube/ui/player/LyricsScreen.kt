@@ -86,6 +86,7 @@ import com.ruben.spotitube.db.entities.LyricsEntity
 import com.ruben.spotitube.di.LyricsHelperEntryPoint
 import com.ruben.spotitube.extensions.togglePlayPause
 import com.ruben.spotitube.extensions.toggleRepeatMode
+import com.ruben.spotitube.extensions.toggleShuffleMode
 import com.ruben.spotitube.models.MediaMetadata
 import com.ruben.spotitube.ui.component.BigSeekBar
 import com.ruben.spotitube.ui.component.LocalMenuState
@@ -423,7 +424,6 @@ fun LyricsScreen(
                                     }
                                     sliderPosition = null
                                 },
-                                activeColor = ArmoryColors.Gold1,
                                 isPlaying = isPlaying,
                                 modifier = Modifier.fillMaxWidth()
                             )
@@ -467,7 +467,7 @@ fun LyricsScreen(
                                             alpha = if (shuffleModeEnabled) 1f else 0.75f
                                         )
                                         .clickable {
-                                            playerConnection.player.shuffleModeEnabled = !shuffleModeEnabled
+                                            playerConnection.player.toggleShuffleMode()
                                         },
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -726,7 +726,6 @@ fun LyricsScreen(
                                 }
                                 sliderPosition = null
                             },
-                            activeColor = ArmoryColors.Gold1,
                             isPlaying = isPlaying,
                             modifier = Modifier.fillMaxWidth()
                         )
@@ -770,7 +769,7 @@ fun LyricsScreen(
                                         alpha = if (shuffleModeEnabled) 1f else 0.75f
                                     )
                                     .clickable {
-                                        playerConnection.player.shuffleModeEnabled = !shuffleModeEnabled
+                                        playerConnection.player.toggleShuffleMode()
                                     },
                                 contentAlignment = Alignment.Center
                             ) {

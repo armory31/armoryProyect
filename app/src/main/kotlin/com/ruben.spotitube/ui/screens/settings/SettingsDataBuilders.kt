@@ -33,13 +33,6 @@ fun buildQuickActions(
             onClick = { resetSearch(); navController.navigate("settings/storage") },
             accentColor = MaterialTheme.colorScheme.secondary,
         ),
-        // TEMPORAL-TEST
-        SettingsQuickAction(
-            icon = painterResource(R.drawable.edit),
-            label = "Muestra de estilo",
-            onClick = { resetSearch(); navController.navigate("style_showcase") },
-            accentColor = MaterialTheme.colorScheme.primary,
-        ),
     )
 
 @Composable

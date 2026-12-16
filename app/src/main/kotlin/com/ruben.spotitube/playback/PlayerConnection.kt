@@ -80,6 +80,7 @@ class PlayerConnection(
 
     val error = MutableStateFlow<PlaybackException?>(null)
     val waitingForNetworkConnection = service.waitingForNetworkConnection
+    val slowConnection = service.slowConnection
     val queueRestoreCompleted = service.queueRestoreCompleted
 
     init {

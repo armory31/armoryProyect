@@ -56,12 +56,25 @@ fun PlaybackError(
     val fallbackMalformedStream = stringResource(R.string.error_malformed_stream)
     val copyText = stringResource(R.string.copy)
     val copiedText = stringResource(R.string.copied)
-    val errorInfo = remember(error, mediaId) { error.toPlaybackErrorInfo(mediaId) }
+    val hasNetwork = remember(error) {
+        val cm = context.getSystemService(android.net.ConnectivityManager::class.java)
+        cm?.getNetworkCapabilities(cm.activeNetwork)
+            ?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+    }
+    val errorInfo = remember(error, mediaId, hasNetwork) {
+        error.toPlaybackErrorInfo(mediaId, hasNetwork)
+    }
+    val fallbackPoorConnection = stringResource(R.string.error_poor_connection)
     val httpCode = errorInfo.httpCode
-    val title = fallbackUnknown
+    val title = when (errorInfo.kind) {
+        PlaybackErrorKind.NoInternet -> fallbackNoInternet
+        PlaybackErrorKind.PoorConnection -> fallbackPoorConnection
+        else -> fallbackUnknown
+    }
     val reason =
         when (errorInfo.kind) {
             PlaybackErrorKind.NoInternet -> fallbackNoInternet
+            PlaybackErrorKind.PoorConnection -> fallbackPoorConnection
             PlaybackErrorKind.Timeout -> fallbackTimeout
             PlaybackErrorKind.NoStream -> fallbackNoStream
             PlaybackErrorKind.MalformedStream -> fallbackMalformedStream

@@ -91,8 +91,6 @@ import com.ruben.spotitube.constants.MaxCanvasCacheSizeKey
 import com.ruben.spotitube.constants.OpenTuneCanvasKey
 import com.ruben.spotitube.constants.PlayerBackgroundStyle
 import com.ruben.spotitube.constants.PlayerBackgroundStyleKey
-import com.ruben.spotitube.constants.PlayerDesignStyle
-import com.ruben.spotitube.constants.PlayerDesignStyleKey
 import com.ruben.spotitube.constants.PlayerHorizontalPadding
 import com.ruben.spotitube.constants.SeekExtraSeconds
 import com.ruben.spotitube.constants.SwipeThumbnailKey
@@ -269,6 +267,7 @@ fun Thumbnail(
     val mediaMetadata by playerConnection.mediaMetadata.collectAsStateWithLifecycle()
     val isPlaying by playerConnection.isPlaying.collectAsStateWithLifecycle()
     val error by playerConnection.error.collectAsStateWithLifecycle()
+    val slowConnection by playerConnection.slowConnection.collectAsStateWithLifecycle()
     val queueTitle by playerConnection.queueTitle.collectAsStateWithLifecycle()
 
     val swipeThumbnail by rememberPreference(SwipeThumbnailKey, true)
@@ -277,10 +276,6 @@ fun Thumbnail(
 
     val hidePlayerThumbnail by rememberPreference(HidePlayerThumbnailKey, false)
     val openTuneCanvasEnabled by rememberPreference(OpenTuneCanvasKey, false)
-    val playerDesignStyle by rememberEnumPreference(
-        key = PlayerDesignStyleKey,
-        defaultValue = PlayerDesignStyle.V4,
-    )
     val (maxCanvasCacheSize, _) = rememberPreference(
         key = MaxCanvasCacheSizeKey,
         defaultValue = 256,
@@ -514,7 +509,6 @@ fun Thumbnail(
                                 }
                             val shouldAnimateCanvas =
                                 openTuneCanvasEnabled &&
-                                        playerDesignStyle != PlayerDesignStyle.V7 &&
                                         item.mediaId.isNotBlank() &&
                                         item.mediaId == currentMediaItem?.mediaId
                             var canvasArtwork by remember(item.mediaId) { mutableStateOf<CanvasArtwork?>(null) }
@@ -636,8 +630,7 @@ fun Thumbnail(
                                         val fallbackCanvasUrl = canvasArtwork?.videoUrl
 
                                         val shouldCropArtwork =
-                                            cropThumbnailToSquare &&
-                                                    playerDesignStyle != PlayerDesignStyle.V7
+                                            cropThumbnailToSquare
 
                                         AsyncImage(
                                             model = item.metadata?.thumbnailUrl?.highRes()
@@ -678,6 +671,25 @@ fun Thumbnail(
                     }
                 }
             }
+        }
+
+        AnimatedVisibility(
+            visible = slowConnection && error == null,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .statusBarsPadding()
+                .padding(top = 8.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.error_poor_connection),
+                color = Color.White,
+                fontSize = 14.sp,
+                modifier = Modifier
+                    .background(Color.Black.copy(alpha = 0.7f), RoundedCornerShape(8.dp))
+                    .padding(horizontal = 12.dp, vertical = 8.dp)
+            )
         }
 
         // Seek effect

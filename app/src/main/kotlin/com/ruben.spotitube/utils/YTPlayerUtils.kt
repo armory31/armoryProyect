@@ -398,7 +398,10 @@ object YTPlayerUtils {
                     avoidCodecs = avoidCodecs,
                 )
 
-            if (candidates.isEmpty()) continue
+            if (candidates.isEmpty()) {
+                streamPlayerResponse = null
+                continue
+            }
 
             var selectedFormat: PlayerResponse.StreamingData.Format? = null
             var selectedUrl: String? = null
@@ -418,13 +421,19 @@ object YTPlayerUtils {
                 break
             }
 
-            if (selectedFormat == null || selectedUrl == null) continue
+            if (selectedFormat == null || selectedUrl == null) {
+                streamPlayerResponse = null
+                continue
+            }
 
             format = selectedFormat
             streamUrl = selectedUrl
             streamExpiresInSeconds = streamPlayerResponse.streamingData?.expiresInSeconds
 
-            if (streamExpiresInSeconds == null) continue
+            if (streamExpiresInSeconds == null) {
+                streamPlayerResponse = null
+                continue
+            }
 
             Timber.tag(LOG_TAG).i("Format found: ${format.mimeType}, bitrate: ${format.bitrate}")
             Timber.tag(LOG_TAG).v("Stream expires in: $streamExpiresInSeconds seconds")

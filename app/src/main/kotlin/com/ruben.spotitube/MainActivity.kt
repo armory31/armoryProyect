@@ -30,7 +30,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.rememberScrollState
@@ -64,6 +63,7 @@ import com.ruben.spotitube.constants.DisableScreenshotKey
 import com.ruben.spotitube.constants.LastNotifiedVersionKey
 import com.ruben.spotitube.constants.SYSTEM_DEFAULT
 import com.ruben.spotitube.constants.StopMusicOnTaskClearKey
+import timber.log.Timber
 import com.ruben.spotitube.db.MusicDatabase
 import com.ruben.spotitube.playback.DownloadUtil
 import com.ruben.spotitube.playback.MusicService
@@ -187,6 +187,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        UpdateNotificationManager.isAppVisible = true
         val intent = Intent(this@MainActivity, MusicService::class.java)
         isMusicServiceBound = bindService(intent, serviceConnection, BIND_AUTO_CREATE)
         playPendingDeepLinkSongIfReady()
@@ -206,6 +207,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         safeUnbindMusicService()
+        UpdateNotificationManager.isAppVisible = false
         super.onStop()
     }
 
@@ -333,8 +335,11 @@ class MainActivity : ComponentActivity() {
             val lastNotifiedVersion by rememberPreference(LastNotifiedVersionKey, defaultValue = "")
 
             LaunchedEffect(lastNotifiedVersion) {
-                if (lastNotifiedVersion.isNotBlank() && Updater.isNewerVersion(lastNotifiedVersion, BuildConfig.VERSION_NAME)) {
+                if (lastNotifiedVersion.isBlank()) return@LaunchedEffect
+                if (Updater.isNewerVersion(lastNotifiedVersion, BuildConfig.VERSION_NAME)) {
                     latestVersionName = lastNotifiedVersion
+                } else {
+                    UpdateNotificationManager.cancelUpdateNotification(this@MainActivity)
                 }
             }
 
@@ -347,7 +352,15 @@ class MainActivity : ComponentActivity() {
 
                         lifecycleScope.launch(Dispatchers.IO) {
                             syncManager.schedulePeriodicSync(this@MainActivity)
-                            UpdateNotificationManager.schedulePeriodicUpdateCheck(this@MainActivity)
+                        }
+
+                        lifecycleScope.launch(Dispatchers.IO) {
+                            runCatching {
+                                UpdateNotificationManager.schedulePeriodicUpdateCheck(this@MainActivity)
+                                UpdateNotificationManager.checkOnLaunch(this@MainActivity)
+                            }.onFailure {
+                                Timber.e(it, "UpdateCheck: failed in onHomeVisible")
+                            }
                         }
 
                         lifecycleScope.launch {
@@ -419,9 +432,11 @@ class MainActivity : ComponentActivity() {
 
                 Button(
                     onClick = {
-                        try {
-                            uriHandler.openUri(Updater.getLatestDownloadUrl())
-                        } catch (_: Exception) {}
+                        lifecycleScope.launch {
+                            runCatching {
+                                uriHandler.openUri(Updater.getLatestDownloadUrl())
+                            }
+                        }
                     },
                     modifier = Modifier.fillMaxWidth(),
                 ) {
@@ -522,9 +537,9 @@ class MainActivity : ComponentActivity() {
                                 androidx.compose.material3.TextButton(onClick = {
                                     restoreCoordinator.confirmForceLogout {
                                         playerConnection?.service?.stopAndClearPlayback()
-                                        java.io.File(filesDir, com.ruben.spotitube.playback.MusicService.PERSISTENT_QUEUE_FILE).delete()
-                                        java.io.File(filesDir, com.ruben.spotitube.playback.MusicService.PERSISTENT_AUTOMIX_FILE).delete()
-                                        java.io.File(filesDir, com.ruben.spotitube.playback.MusicService.PERSISTENT_PLAYER_STATE_FILE).delete()
+                                        java.io.File(filesDir, MusicService.PERSISTENT_QUEUE_FILE).delete()
+                                        java.io.File(filesDir, MusicService.PERSISTENT_AUTOMIX_FILE).delete()
+                                        java.io.File(filesDir, MusicService.PERSISTENT_PLAYER_STATE_FILE).delete()
                                         val intent = Intent(this@MainActivity, LoginActivity::class.java)
                                         startActivity(intent)
                                         finish()

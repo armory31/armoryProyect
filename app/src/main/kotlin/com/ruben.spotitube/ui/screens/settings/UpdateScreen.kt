@@ -5,10 +5,10 @@
  */
 
 package com.ruben.spotitube.ui.screens.settings
-import com.ruben.spotitube.AppTypography
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -30,7 +30,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -42,8 +41,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import com.ruben.spotitube.ArmoryTopBar
-import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -54,18 +51,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import com.ruben.spotitube.BuildConfig
+import com.ruben.spotitube.AppTypography
 import com.ruben.spotitube.ArmoryColors
-import com.ruben.spotitube.ui.LocalPlayerAwareWindowInsets
+import com.ruben.spotitube.ArmoryTopBar
+import com.ruben.spotitube.BuildConfig
 import com.ruben.spotitube.R
-import com.ruben.spotitube.ui.component.PreferenceGroupTitle
+import com.ruben.spotitube.ui.LocalPlayerAwareWindowInsets
 import com.ruben.spotitube.utils.UpdateInfo
 import com.ruben.spotitube.utils.Updater
 import kotlinx.coroutines.launch
@@ -85,9 +82,7 @@ private sealed interface UpdateCheckState {
 @Composable
 fun UpdateScreen(
     navController: NavController,
-    scrollBehavior: TopAppBarScrollBehavior,
 ) {
-    val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
     val coroutineScope = rememberCoroutineScope()
 
@@ -123,17 +118,21 @@ fun UpdateScreen(
         pendingUpdateInfo?.let { info ->
             UpdateAvailableDialog(
                 info = info,
-                onDownload    = { showUpdateDialog = false; uriHandler.openUri(info.downloadUrl) },
-                onViewRelease = { showUpdateDialog = false; uriHandler.openUri(info.releasePageUrl) },
-                onDismiss     = { showUpdateDialog = false }
+                onDownload = {
+                    showUpdateDialog = false
+                    runCatching { uriHandler.openUri(info.downloadUrl) }
+                },
+                onViewRelease = {
+                    showUpdateDialog = false
+                    runCatching { uriHandler.openUri(info.releasePageUrl) }
+                },
+                onDismiss = { showUpdateDialog = false }
             )
         }
     }
 
     LaunchedEffect(Unit) {
-        coroutineScope.launch {
-            Updater.getLatestVersionName().onSuccess { latestVersion = it }
-        }
+        Updater.getLatestVersionName().onSuccess { latestVersion = it }
     }
 
     // ── Layout ────────────────────────────────────────────────────────────────
@@ -216,7 +215,13 @@ fun UpdateScreen(
                         // Botón con estado animado
                         UpdateCheckButton(
                             state = updateCheckState,
-                            onClick = ::checkForUpdate
+                            onClick = {
+                                if (updateCheckState is UpdateCheckState.UpdateAvailable) {
+                                    showUpdateDialog = true
+                                } else {
+                                    checkForUpdate()
+                                }
+                            }
                         )
 
                         // Feedback textual bajo el botón
@@ -225,9 +230,9 @@ fun UpdateScreen(
                                     updateCheckState is UpdateCheckState.Error
                         ) {
                             val (msg, color) = when (val s = updateCheckState) {
-                                UpdateCheckState.UpToDate  ->
+                                UpdateCheckState.UpToDate ->
                                     "Ya tienes la versión más reciente." to ArmoryColors.SuccessGreen
-                                is UpdateCheckState.Error  ->
+                                is UpdateCheckState.Error ->
                                     "Error: ${s.message}" to ArmoryColors.Rust1
                                 else -> "" to ArmoryColors.TextPrimary
                             }
@@ -260,9 +265,9 @@ private fun UpdateCheckButton(
         modifier = modifier.fillMaxWidth(),
         colors = ButtonDefaults.buttonColors(
             containerColor = when (state) {
-                UpdateCheckState.UpToDate           -> ArmoryColors.SuccessGreen
-                is UpdateCheckState.Error           -> ArmoryColors.Rust2
-                else                                -> ArmoryColors.Gold2
+                UpdateCheckState.UpToDate -> ArmoryColors.SuccessGreen
+                is UpdateCheckState.Error -> ArmoryColors.Rust2
+                else -> ArmoryColors.Gold2
             },
             contentColor = ArmoryColors.AbsoluteBlack,
         )
@@ -327,9 +332,8 @@ private fun UpdateAvailableDialog(
                 if (!info.releaseNotes.isNullOrBlank()) {
                     HorizontalDivider()
                     Text("Novedades", style = AppTypography.labelStyle, fontWeight = FontWeight.SemiBold)
-                    val notes = info.releaseNotes.let { if (it.length > 300) it.take(300) + "…" else it }
                     Text(
-                        text = notes,
+                        text = info.releaseNotes,
                         style = AppTypography.captionStyle,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.height(120.dp).verticalScroll(rememberScrollState())
@@ -353,7 +357,7 @@ private fun UpdateAvailableDialog(
         dismissButton = {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 TextButton(onClick = onViewRelease) { Text("Ver release") }
-                TextButton(onClick = onDismiss)    { Text("Ahora no") }
+                TextButton(onClick = onDismiss) { Text("Ahora no") }
             }
         }
     )

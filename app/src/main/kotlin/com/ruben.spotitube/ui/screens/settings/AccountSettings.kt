@@ -320,7 +320,11 @@ fun AccountSettings(
 
                     UpdateAvailableItem(
                         latestVersion = latestVersionName,
-                        onClick = { uriHandler.openUri(Updater.getLatestDownloadUrl()) }
+                        onClick = {
+                            coroutineScope.launch {
+                                runCatching { uriHandler.openUri(Updater.getLatestDownloadUrl()) }
+                            }
+                        }
                     )
                 }
             }

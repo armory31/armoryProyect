@@ -98,6 +98,7 @@ import com.ruben.spotitube.playback.PlayerConnection
 import com.ruben.spotitube.sync.LibraryStateHolder
 import com.ruben.spotitube.sync.SyncManager
 import com.ruben.spotitube.ui.component.BottomSheetMenu
+import com.ruben.spotitube.ui.component.BottomSheetPage
 import com.ruben.spotitube.ui.component.BottomSheetPageState
 import com.ruben.spotitube.ui.component.COLLAPSED_ANCHOR
 import com.ruben.spotitube.ui.component.DISMISSED_ANCHOR
@@ -718,6 +719,11 @@ internal fun MainScreen(
 
             BottomSheetMenu(
                 state = menuState,
+            )
+
+            BottomSheetPage(
+                state = bottomSheetPageState,
+                modifier = Modifier.align(Alignment.BottomCenter),
             )
 
             AnimatedVisibility(

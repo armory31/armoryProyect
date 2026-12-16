@@ -13,11 +13,8 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Intent
-import android.content.pm.ServiceInfo
 import android.net.ConnectivityManager
 import android.os.Binder
-import android.os.Build
-import androidx.core.app.NotificationCompat
 import androidx.core.content.getSystemService
 import androidx.datastore.preferences.core.edit
 import androidx.media3.common.AudioAttributes
@@ -39,8 +36,6 @@ import androidx.media3.exoplayer.source.ShuffleOrder.DefaultShuffleOrder
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
-import androidx.media3.session.MediaSessionService
-import androidx.media3.session.MediaStyleNotificationHelper
 import coil3.imageLoader
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
@@ -65,6 +60,7 @@ import com.ruben.spotitube.constants.PersistentQueueKey
 import com.ruben.spotitube.constants.PlayerStreamClient
 import com.ruben.spotitube.constants.PlayerStreamClientKey
 import com.ruben.spotitube.constants.PlayerVolumeKey
+import com.ruben.spotitube.constants.QueueLyricsPreloadCountKey
 import com.ruben.spotitube.constants.RepeatModeKey
 import com.ruben.spotitube.constants.ShowLyricsKey
 import com.ruben.spotitube.constants.SkipSilenceKey
@@ -110,7 +106,6 @@ import com.ruben.spotitube.utils.enumPreference
 import com.ruben.spotitube.utils.get
 import com.ruben.spotitube.utils.reportException
 import dagger.hilt.android.AndroidEntryPoint
-import kotlinx.coroutines.guava.await
  import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -120,6 +115,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
@@ -193,6 +190,8 @@ class MusicService :
     private lateinit var connectivityManager: ConnectivityManager
     lateinit var connectivityObserver: NetworkConnectivityObserver
     val waitingForNetworkConnection = MutableStateFlow(false)
+    val slowConnection = MutableStateFlow(false)
+    private var slowJob: Job? = null
     private val isNetworkConnected = MutableStateFlow(false)
 
     private val streamDataSourceProvider by lazy {
@@ -256,6 +255,9 @@ class MusicService :
     private var crossfadeAudio: CrossfadeAudio? = null
     private val artLoader by lazy { CoilBitmapLoader(this, scope) }
     private var lyricsPreloadManager: LyricsPreloadManager? = null
+    private var readyResetJob: Job? = null
+    private val saveQueueRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
+    private fun requestSaveQueue() { saveQueueRequests.tryEmit(Unit) }
 
 
 
@@ -678,7 +680,7 @@ class MusicService :
                 if (normalizeAudio) {
                     // Usamos loudnessDb o perceptualLoudnessDb de YouTube si existen.
                     // Si ambos son nulos (por ejemplo, pistas locales o sin metadatos de ganancia remotos),
-                    // aplicamos un valor de 0.0dB (factor 1.0f) para evitar aumentos de volumen indeseados.
+                    // aplicamos un valor de 0.0 dB (factor 1.0f) para evitar aumentos de volumen indeseados.
                     val loudness = format?.loudnessDb ?: format?.perceptualLoudnessDb ?: 0.0
                     
                     val loudnessDb = loudness.toFloat()
@@ -757,15 +759,21 @@ class MusicService :
             }
         }
 
-        // Save queue periodically to prevent queue loss from crash or force kill
+        scope.launch {
+            saveQueueRequests.debounce(2000.milliseconds).collect {
+                if (dataStore.get(PersistentQueueKey, true)) {
+                    runCatching { saveQueueToDisk() }
+                        .onFailure { if (it is kotlinx.coroutines.CancellationException) throw it; reportException(it) }
+                }
+            }
+        }
+
         // Save queue periodically to prevent queue loss from crash or force kill
         scope.launch {
             while (isActive) {
-                val interval = if (player.isPlaying) 10.seconds else 30.seconds
-                delay(interval)
-                val shouldSave = withContext(Dispatchers.IO) { dataStore.get(PersistentQueueKey, true) }
-                if (shouldSave) {
-                    saveQueueToDisk()
+                delay(30.seconds)
+                if (player.isPlaying) {
+                    requestSaveQueue()
                 }
             }
         }
@@ -868,6 +876,16 @@ class MusicService :
 
     private fun stopOnError() {
         player.pause()
+    }
+
+    private fun scheduleConsecutiveErrReset() {
+        readyResetJob?.cancel()
+        readyResetJob = scope.launch {
+            delay(2.seconds)
+            if (player.playbackState == Player.STATE_READY && player.isPlaying) {
+                consecutivePlaybackErr = 0
+            }
+        }
     }
 
 
@@ -1049,42 +1067,7 @@ class MusicService :
         player.shuffleOrder = DefaultShuffleOrder(shuffledIndices, System.currentTimeMillis())
     }
 
-    private fun embedUpcomingArtwork() {
-        val timeline = player.currentTimeline
-        var idx = player.currentMediaItemIndex
-        repeat(2) {
-            idx = timeline.getNextWindowIndex(idx, REPEAT_MODE_OFF, player.shuffleModeEnabled)
-            if (idx == C.INDEX_UNSET) return
-            embedArtwork(player.getMediaItemAt(idx))
-        }
-    }
 
-    private fun embedArtwork(item: MediaItem) {
-        val uri = item.mediaMetadata.artworkUri ?: return
-        if (item.mediaMetadata.artworkData != null) return
-        val id = item.mediaId
-        scope.launch(SilentHandler) {
-            val bytes = withContext(Dispatchers.IO) {
-                val bmp = artLoader.loadBitmap(uri).await()
-                java.io.ByteArrayOutputStream().also {
-                    bmp.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, it)
-                }.toByteArray()
-            }
-            val i = (0 until player.mediaItemCount).firstOrNull { player.getMediaItemAt(it).mediaId == id }
-                ?: return@launch
-            if (i == player.currentMediaItemIndex) return@launch
-            val cur = player.getMediaItemAt(i)
-            if (cur.mediaMetadata.artworkData != null) return@launch
-            player.replaceMediaItem(
-                i,
-                cur.buildUpon().setMediaMetadata(
-                    cur.mediaMetadata.buildUpon()
-                        .setArtworkData(bytes, androidx.media3.common.MediaMetadata.PICTURE_TYPE_FRONT_COVER)
-                        .build()
-                ).build()
-            )
-        }
-    }
 
 
 
@@ -1327,6 +1310,11 @@ class MusicService :
 
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
         super.onMediaItemTransition(mediaItem, reason)
+        readyResetJob?.cancel()
+        readyResetJob = null
+        if (player.playbackState == Player.STATE_READY && player.playWhenReady) {
+            scheduleConsecutiveErrReset()
+        }
 
     streamErrorHandler.clearStreamRefreshGuards(
         mediaItem?.mediaId
@@ -1339,10 +1327,11 @@ class MusicService :
 
     // Preload lyrics for upcoming songs in queue
     val currentIndex = player.currentMediaItemIndex
-    // Convert media items to MediaMetadata for lyrics preloading
-    val queue = player.mediaItems.mapNotNull { it.metadata }
-    if (queue.isNotEmpty()) {
-        lyricsPreloadManager?.onSongChanged(currentIndex, queue)
+    val count = dataStore.get(QueueLyricsPreloadCountKey, 3)
+    val end = min(currentIndex + count + 1, player.mediaItemCount)
+    val upcomingMetadata = (currentIndex until end).mapNotNull { player.getMediaItemAt(it).metadata }
+    if (upcomingMetadata.isNotEmpty()) {
+        lyricsPreloadManager?.onSongChanged(0, upcomingMetadata)
     }
 
     val joined = musicTogetherCoordinator.togetherSessionState.value as? com.ruben.spotitube.together.TogetherSessionState.Joined
@@ -1457,16 +1446,10 @@ class MusicService :
         }
     }
 
-    scope.launch {
-        val shouldSave = withContext(Dispatchers.IO) { dataStore.get(PersistentQueueKey, true) }
-        if (shouldSave) {
-            saveQueueToDisk()
-        }
-    }
+    requestSaveQueue()
     recordContinueListening()
     val next = player.nextMediaItemIndex
     if (next != C.INDEX_UNSET) prefetchArtwork(next)
-    embedUpcomingArtwork()
 }
 
     override fun onPlaybackStateChanged(@Player.State playbackState: Int) {
@@ -1476,11 +1459,23 @@ class MusicService :
     streamErrorHandler.clearStreamRefreshGuards(activeMediaId)
     streamErrorHandler.onPlaybackReady(activeMediaId)
 
-    scope.launch {
-        val shouldSave = withContext(Dispatchers.IO) { dataStore.get(PersistentQueueKey, true) }
-        if (shouldSave) {
-            saveQueueToDisk()
+    requestSaveQueue()
+
+    slowJob?.cancel()
+    if (playbackState == Player.STATE_BUFFERING && player.playWhenReady) {
+        slowJob = scope.launch {
+            delay(15.seconds)
+            slowConnection.value = true
         }
+    } else {
+        slowConnection.value = false
+    }
+
+    if (playbackState == Player.STATE_READY && player.playWhenReady) {
+        scheduleConsecutiveErrReset()
+    } else {
+        readyResetJob?.cancel()
+        readyResetJob = null
     }
 
     if (playbackState == STATE_IDLE || playbackState == Player.STATE_ENDED) {
@@ -1611,12 +1606,7 @@ class MusicService :
         }
         recordContinueListening()
         
-        // Save state when shuffle mode changes - must be on Main thread to access player
-        scope.launch {
-            if (dataStore.get(PersistentQueueKey, true)) {
-                saveQueueToDisk()
-            }
-        }
+        requestSaveQueue()
     }
 
     override fun onRepeatModeChanged(repeatMode: Int) {
@@ -1641,12 +1631,7 @@ class MusicService :
             }
         }
         
-        // Save state when repeat mode changes - must be on Main thread to access player
-        scope.launch {
-            if (dataStore.get(PersistentQueueKey, true)) {
-                saveQueueToDisk()
-            }
-        }
+        requestSaveQueue()
     }
 
     override fun onPlayerError(error: PlaybackException) {
@@ -1755,52 +1740,64 @@ class MusicService :
     }
 
     private fun recordContinueListening() {
-        val currentId = player.currentMediaItem?.mediaId?.takeIf { it.isNotBlank() } ?: return
-        val type: String
-        val id: String
-        val title: String
-        val thumb: String?
-        val originIds: Set<String>
-
-        when (val q = currentQueue) {
-            is LocalAlbumRadio -> {
-                type = "album"
-                id = q.albumWithSongs.album.id
-                title = q.albumWithSongs.album.title
-                thumb = q.albumWithSongs.album.thumbnailUrl
-                originIds = q.albumWithSongs.songs.map { it.id }.toSet()
-            }
+        val queueSnapshot = currentQueue
+        when (queueSnapshot) {
+            is LocalAlbumRadio -> {}
             is ListQueue -> {
-                val qType = q.originType ?: return
-                val qId = q.originId ?: return
-                type = qType
-                id = qId
-                title = q.originTitle ?: q.title ?: ""
-                thumb = q.originThumbnailUrl
-                originIds = q.items.map { it.mediaId }.toSet()
+                if (queueSnapshot.originType == null || queueSnapshot.originId == null) return
             }
             else -> return
         }
 
-        if (currentId !in originIds) return
-
+        val currentId = player.currentMediaItem?.mediaId?.takeIf { it.isNotBlank() } ?: return
         val timeline = player.currentTimeline
         if (timeline.isEmpty) return
         val shuffle = player.shuffleModeEnabled
 
-        val itemsList = ArrayList<MediaMetadata>()
+        val timelineItems = ArrayList<MediaItem>()
         var i = timeline.getFirstWindowIndex(shuffle)
         while (i != C.INDEX_UNSET) {
-            val mediaItem = player.getMediaItemAt(i)
-            if (mediaItem.mediaId in originIds) {
-                mediaItem.toPersistableMetadata()?.let { itemsList.add(it) }
-            }
+            timelineItems.add(player.getMediaItemAt(i))
             i = timeline.getNextWindowIndex(i, REPEAT_MODE_OFF, shuffle)
         }
-
-        if (itemsList.isEmpty()) return
+        if (timelineItems.isEmpty()) return
 
         ioScope.launch {
+            val type: String
+            val id: String
+            val title: String
+            val thumb: String?
+            val originIds: Set<String>
+
+            when (val q = queueSnapshot) {
+                is LocalAlbumRadio -> {
+                    type = "album"
+                    id = q.albumWithSongs.album.id
+                    title = q.albumWithSongs.album.title
+                    thumb = q.albumWithSongs.album.thumbnailUrl
+                    originIds = q.albumWithSongs.songs.map { it.id }.toSet()
+                }
+                is ListQueue -> {
+                    val qType = q.originType ?: return@launch
+                    val qId = q.originId ?: return@launch
+                    type = qType
+                    id = qId
+                    title = q.originTitle ?: q.title ?: ""
+                    thumb = q.originThumbnailUrl
+                    originIds = q.items.map { it.mediaId }.toSet()
+                }
+                else -> return@launch
+            }
+
+            if (currentId !in originIds) return@launch
+
+            val itemsList = ArrayList(
+                timelineItems.filter { it.mediaId in originIds }
+                    .mapNotNull { it.toPersistableMetadata() }
+            )
+
+            if (itemsList.isEmpty()) return@launch
+
             ContinueListeningStore.upsert(
                 ContinueListeningEntry(
                     originType = type,
