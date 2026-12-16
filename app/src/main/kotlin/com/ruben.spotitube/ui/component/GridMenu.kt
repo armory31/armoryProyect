@@ -4,8 +4,6 @@
  * Licensed Under GPL-3.0 | see git history for contributors
  */
 
-
-
 package com.ruben.spotitube.ui.component
 import com.ruben.spotitube.AppTypography
 
@@ -26,7 +24,6 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ShapeDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -42,7 +39,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.media3.exoplayer.offline.Download
 import com.ruben.spotitube.R
-import com.ruben.spotitube.utils.makeTimeString
 
 val GridMenuItemHeight = 108.dp
 
@@ -122,7 +118,6 @@ fun LazyGridScope.gridMenuItem(
     }
 }
 
-
 fun LazyGridScope.downloadGridMenu(
     @Download.State state: Int?,
     onRemoveDownload: () -> Unit,
@@ -155,48 +150,6 @@ fun LazyGridScope.downloadGridMenu(
                 icon = R.drawable.download,
                 title = R.string.action_download,
                 onClick = onDownload
-            )
-        }
-    }
-}
-
-fun LazyGridScope.sleepTimerGridMenu(
-    modifier: Modifier = Modifier,
-    sleepTimerTimeLeft: Long,
-    enabled: Boolean = true,
-    onClick: () -> Unit
-) {
-    item {
-        Column(
-            modifier = modifier
-                .clip(ShapeDefaults.Large)
-                .height(GridMenuItemHeight)
-                .clickable(
-                    onClick = onClick
-                )
-                .padding(12.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-                contentAlignment = Alignment.Center,
-                content = {
-                    Icon(
-                        painterResource(R.drawable.bedtime),
-                        contentDescription = null,
-                        modifier = Modifier.alpha(if (enabled) 1f else 0.5f)
-                    )
-                }
-            )
-            Text(
-                text = if (enabled) makeTimeString(sleepTimerTimeLeft) else stringResource(
-                    id = R.string.sleep_timer
-                ),
-                style = AppTypography.labelStyle,
-                textAlign = TextAlign.Center,
-                maxLines = 2,
-                modifier = Modifier.fillMaxWidth()
             )
         }
     }

@@ -1,38 +1,21 @@
-@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
-
 /*
  * ARMORY Project (2026)
  * armory31 (github.com/armory31)
  * Licensed Under GPL-3.0 | see git history for contributors
  */
 
-
-
 package com.ruben.spotitube.ui.player
-import com.ruben.spotitube.AppTypography
-
 
 import android.annotation.SuppressLint
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.res.Configuration
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
-import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -40,7 +23,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -49,41 +31,23 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBars
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedIconButton
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.key.Key
@@ -93,52 +57,27 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.DialogProperties
-import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.Player.STATE_BUFFERING
 import androidx.media3.common.Player.STATE_READY
 import androidx.navigation.NavController
 import androidx.palette.graphics.Palette
-import coil3.compose.AsyncImage
 import coil3.imageLoader
 import coil3.request.ImageRequest
 import coil3.request.allowHardware
 import coil3.toBitmap
-import com.ruben.spotitube.ui.LocalLibraryStateHolder
 import com.ruben.spotitube.ui.LocalPlayerConnection
 import com.ruben.spotitube.MiniPlayer
 import com.ruben.spotitube.PlayerStatus
 import com.ruben.spotitube.ArmoryColors
-import com.ruben.spotitube.ArtistNameColor
-import com.ruben.spotitube.R
 import com.ruben.spotitube.constants.BlurRadiusKey
 import com.ruben.spotitube.constants.DisableBlurKey
 import com.ruben.spotitube.constants.PlayerBackgroundStyle
 import com.ruben.spotitube.constants.PlayerBackgroundStyleKey
-import com.ruben.spotitube.constants.PlayerButtonsStyle
-import com.ruben.spotitube.constants.PlayerButtonsStyleKey
-import com.ruben.spotitube.constants.PlayerCustomBlurKey
-import com.ruben.spotitube.constants.PlayerCustomBrightnessKey
-import com.ruben.spotitube.constants.PlayerCustomContrastKey
-import com.ruben.spotitube.constants.PlayerCustomImageUriKey
-import com.ruben.spotitube.constants.PlayerDesignStyle
-import com.ruben.spotitube.constants.PlayerDesignStyleKey
 import com.ruben.spotitube.constants.QueuePeekHeight
 import com.ruben.spotitube.constants.SeekExtraSeconds
 import com.ruben.spotitube.constants.SliderStyle
@@ -152,24 +91,27 @@ import com.ruben.spotitube.ui.component.LocalBottomSheetPageState
 import com.ruben.spotitube.ui.component.LocalMenuState
 import com.ruben.spotitube.ui.component.bottomSheetDraggable
 import com.ruben.spotitube.ui.component.rememberBottomSheetState
-import com.ruben.spotitube.ui.menu.PlayerMenu
 import com.ruben.spotitube.ui.theme.PlayerColorExtractor
-import com.ruben.spotitube.ui.utils.ShowMediaInfo
-import com.ruben.spotitube.utils.makeTimeString
 import com.ruben.spotitube.utils.rememberEnumPreference
 import com.ruben.spotitube.utils.rememberPreference
-import com.skydoves.cloudy.cloudy
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import kotlin.math.abs
-import kotlin.math.roundToInt
-import kotlin.math.roundToLong
 import kotlin.time.Duration.Companion.milliseconds
 
 private const val SeekbarSettleToleranceMs = 1_500L
-private const val V7BackdropBlurHeightFraction = 0.54f // The height of the blur layout in PlayerDesignStyle V7
+
+private fun getPlayerBackgroundAlpha(state: BottomSheetState): Float {
+    val progress = ((state.value - state.collapsedBound) / (state.expandedBound - state.collapsedBound)).coerceIn(0f, 1f)
+    val fadeProgress = if (progress < 0.2f) {
+        ((0.2f - progress) / 0.2f).coerceIn(0f, 1f)
+    } else {
+        0f
+    }
+    return 1f - fadeProgress
+}
 
 @SuppressLint("ConfigurationScreenWidthHeight")
 @Composable
@@ -179,32 +121,18 @@ fun BottomSheetPlayer(
     modifier: Modifier = Modifier,
     navigationBarHeight: Dp = 0.dp,
 ) {
-    val pureBlack = true
-    val lyricsSyncOffset = 0
-
     val context = LocalContext.current
-    val clipboardManager = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+    val clipboardManager = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
     val menuState = LocalMenuState.current
 
     val bottomSheetPageState = LocalBottomSheetPageState.current
 
     val playerConnection = LocalPlayerConnection.current ?: return
 
-    val playerDesignStyle by rememberEnumPreference(
-        key = PlayerDesignStyleKey,
-        defaultValue = PlayerDesignStyle.V4
-    )
-
     val playerBackground by rememberEnumPreference(
         key = PlayerBackgroundStyleKey,
         defaultValue = PlayerBackgroundStyle.DEFAULT
     )
-
-    // Custom background preferences (image + effects)
-    val (playerCustomImageUri) = rememberPreference(PlayerCustomImageUriKey, "")
-    val (playerCustomBlur) = rememberPreference(PlayerCustomBlurKey, 0f)
-    val (playerCustomContrast) = rememberPreference(PlayerCustomContrastKey, 1f)
-    val (playerCustomBrightness) = rememberPreference(PlayerCustomBrightnessKey, 1f)
 
     val (disableBlur) = rememberPreference(DisableBlurKey, false)
     val (blurRadius) = rememberPreference(BlurRadiusKey, 36f)
@@ -212,25 +140,12 @@ fun BottomSheetPlayer(
     var keyboardSkipMultiplier by remember { mutableIntStateOf(1) }
     var lastKeyboardTapTime by remember { mutableLongStateOf(0L) }
 
-    val playerButtonsStyle by rememberEnumPreference(
-        key = PlayerButtonsStyleKey,
-        defaultValue = PlayerButtonsStyle.DEFAULT
-    )
-
     val playbackState by playerConnection.playbackState.collectAsStateWithLifecycle()
     val isPlaying by playerConnection.isPlaying.collectAsStateWithLifecycle()
     val mediaMetadata by playerConnection.mediaMetadata.collectAsStateWithLifecycle()
     val currentSong by playerConnection.currentSong.collectAsStateWithLifecycle(initialValue = null)
-    val libraryStateHolder = LocalLibraryStateHolder.current
-    val isSavedInLibrary by libraryStateHolder.isSavedSong(mediaMetadata?.id ?: "").collectAsStateWithLifecycle(initialValue = false)
-    val currentSongSaved = isSavedInLibrary
-    val queueWindows by playerConnection.queueWindows.collectAsStateWithLifecycle()
-    val currentWindowIndex by playerConnection.currentWindowIndex.collectAsStateWithLifecycle()
 
     val repeatMode by playerConnection.repeatMode.collectAsStateWithLifecycle()
-
-    val canSkipPrevious by playerConnection.canSkipPrevious.collectAsStateWithLifecycle()
-    val canSkipNext by playerConnection.canSkipNext.collectAsStateWithLifecycle()
 
     val sliderStyle by rememberEnumPreference(SliderStyleKey, SliderStyle.Standard)
 
@@ -254,33 +169,17 @@ fun BottomSheetPlayer(
         mutableStateOf<List<Color>>(emptyList())
     }
 
-    // Previous background states for smooth transitions
-    var previousThumbnailUrl by remember { mutableStateOf<String?>(null) }
-    var previousGradientColors by remember { mutableStateOf<List<Color>>(emptyList()) }
-
     // Cache for gradient colors to prevent re-extraction for same songs
     val gradientColorsCache = remember { mutableMapOf<String, List<Color>>() }
-
-
 
     // Default gradient colors for fallback
     val defaultGradientColors = listOf(MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.surfaceVariant)
     val fallbackColor = MaterialTheme.colorScheme.surface.toArgb()
 
-    // Update previous states when media changes
-    LaunchedEffect(mediaMetadata?.id) {
-        val currentThumbnail = mediaMetadata?.thumbnailUrl
-        if (currentThumbnail != previousThumbnailUrl) {
-            previousThumbnailUrl = currentThumbnail
-            previousGradientColors = gradientColors
-        }
-    }
-
     LaunchedEffect(mediaMetadata?.id, playerBackground) {
         if (playerBackground == PlayerBackgroundStyle.GRADIENT || playerBackground == PlayerBackgroundStyle.COLORING || playerBackground == PlayerBackgroundStyle.BLUR_GRADIENT || playerBackground == PlayerBackgroundStyle.GLOW || playerBackground == PlayerBackgroundStyle.GLOW_ANIMATED) {
             val currentMetadata = mediaMetadata
             if (currentMetadata?.thumbnailUrl != null) {
-                // Check cache first
                 val cachedColors = gradientColorsCache[currentMetadata.id]
                 if (cachedColors != null) {
                     gradientColors = cachedColors
@@ -331,123 +230,6 @@ fun BottomSheetPlayer(
 
     val textBackgroundColor = ArmoryColors.Gold1
 
-    val icBackgroundColor =
-        if (playerDesignStyle == PlayerDesignStyle.V7) Color.Black
-        else when (playerBackground) {
-            PlayerBackgroundStyle.DEFAULT -> MaterialTheme.colorScheme.surface
-            PlayerBackgroundStyle.BLUR -> Color.Black
-            PlayerBackgroundStyle.GRADIENT -> Color.Black
-            PlayerBackgroundStyle.COLORING -> Color.Black
-            PlayerBackgroundStyle.BLUR_GRADIENT -> Color.Black
-            PlayerBackgroundStyle.GLOW -> Color.Black
-            PlayerBackgroundStyle.GLOW_ANIMATED -> Color.Black
-            PlayerBackgroundStyle.CUSTOM -> Color.Black
-        }
-
-    val (textButtonColor, iconButtonColor) = when (playerButtonsStyle) {
-        PlayerButtonsStyle.DEFAULT -> Pair(textBackgroundColor, icBackgroundColor)
-        PlayerButtonsStyle.SECONDARY -> Pair(
-            MaterialTheme.colorScheme.secondary,
-            MaterialTheme.colorScheme.onSecondary
-        )
-    }.let { (tb, ib) ->
-        if (playerDesignStyle == PlayerDesignStyle.V7) Pair(Color.White, Color.Black) else Pair(tb, ib)
-    }
-
-    val sleepTimerEnabled =
-        remember(
-            playerConnection.service.sleepTimer.triggerTime,
-            playerConnection.service.sleepTimer.pauseWhenSongEnd
-        ) {
-            playerConnection.service.sleepTimer.isActive
-        }
-
-    var sleepTimerTimeLeft by remember {
-        mutableLongStateOf(0L)
-    }
-
-    LaunchedEffect(sleepTimerEnabled) {
-        if (sleepTimerEnabled) {
-            while (isActive) {
-                sleepTimerTimeLeft =
-                    if (playerConnection.service.sleepTimer.pauseWhenSongEnd) {
-                        playerConnection.player.duration - playerConnection.player.currentPosition
-                    } else {
-                        playerConnection.service.sleepTimer.triggerTime - System.currentTimeMillis()
-                    }
-                delay(1000L.milliseconds)
-            }
-        }
-    }
-
-    var showSleepTimerDialog by remember {
-        mutableStateOf(false)
-    }
-
-    var sleepTimerValue by remember {
-        mutableFloatStateOf(30f)
-    }
-    if (showSleepTimerDialog) {
-        AlertDialog(
-            properties = DialogProperties(usePlatformDefaultWidth = false),
-            onDismissRequest = { showSleepTimerDialog = false },
-            icon = {
-                Icon(
-                    painter = painterResource(R.drawable.bedtime),
-                    contentDescription = null
-                )
-            },
-            title = { Text(stringResource(R.string.sleep_timer)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        showSleepTimerDialog = false
-                        playerConnection.service.sleepTimer.start(sleepTimerValue.roundToInt())
-                    },
-                    shapes = ButtonDefaults.shapes(),
-                ) {
-                    Text(stringResource(android.R.string.ok))
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { showSleepTimerDialog = false },
-                    shapes = ButtonDefaults.shapes(),
-                ) {
-                    Text(stringResource(android.R.string.cancel))
-                }
-            },
-            text = {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(
-                        text = pluralStringResource(
-                            R.plurals.minute,
-                            sleepTimerValue.roundToInt(),
-                            sleepTimerValue.roundToInt()
-                        ),
-                        style = AppTypography.bodyStyle,
-                    )
-
-                    Slider(
-                        value = sleepTimerValue,
-                        onValueChange = { sleepTimerValue = it },
-                        valueRange = 5f..120f,
-                        steps = (120 - 5) / 5 - 1,
-                    )
-
-                    OutlinedIconButton(
-                        onClick = {
-                            showSleepTimerDialog = false
-                            playerConnection.service.sleepTimer.start(-1)
-                        },
-                    ) {
-                        Text(stringResource(R.string.end_of_song))
-                    }
-                }
-            },
-        )
-    }
-
     LaunchedEffect(mediaMetadata?.id, playbackState) {
         val startTime = SystemClock.elapsedRealtime()
         if (playbackState == STATE_READY) {
@@ -494,12 +276,7 @@ fun BottomSheetPlayer(
         }
     }
 
-    val dynamicQueuePeekHeight =
-        if (playerDesignStyle == PlayerDesignStyle.V5) {
-            0.dp
-        } else {
-            QueuePeekHeight
-        }
+    val dynamicQueuePeekHeight = QueuePeekHeight
 
     val dismissedBound = dynamicQueuePeekHeight + WindowInsets.systemBars.asPaddingValues().calculateBottomPadding()
 
@@ -532,10 +309,7 @@ fun BottomSheetPlayer(
 
     val focusRequester = remember { FocusRequester() }
 
-    LaunchedEffect(state.isExpanded) {}
-
     BottomSheet(
-
         state = state,
         modifier = modifier
             .focusRequester(focusRequester)
@@ -617,39 +391,12 @@ fun BottomSheetPlayer(
                     else -> false
                 }
             },
-        backgroundColor = if (playerDesignStyle == PlayerDesignStyle.V7) {
-            val progress = ((state.value - state.collapsedBound) / (state.expandedBound - state.collapsedBound))
-                .coerceIn(0f, 1f)
-            val fadeProgress = if (progress < 0.2f) {
-                ((0.2f - progress) / 0.2f).coerceIn(0f, 1f)
-            } else {
-                0f
-            }
-            Color.Black.copy(alpha = 1f - fadeProgress)
-        } else when (playerBackground) {
+        backgroundColor = when (playerBackground) {
             PlayerBackgroundStyle.BLUR, PlayerBackgroundStyle.GRADIENT -> {
-                val progress = ((state.value - state.collapsedBound) / (state.expandedBound - state.collapsedBound))
-                    .coerceIn(0f, 1f)
-                val fadeProgress = if (progress < 0.2f) {
-                    ((0.2f - progress) / 0.2f).coerceIn(0f, 1f)
-                } else {
-                    0f
-                }
-                MaterialTheme.colorScheme.surface.copy(alpha = 1f - fadeProgress)
+                MaterialTheme.colorScheme.surface.copy(alpha = getPlayerBackgroundAlpha(state))
             }
             else -> {
-                val progress = ((state.value - state.collapsedBound) / (state.expandedBound - state.collapsedBound))
-                    .coerceIn(0f, 1f)
-                val fadeProgress = if (progress < 0.2f) {
-                    ((0.2f - progress) / 0.2f).coerceIn(0f, 1f)
-                } else {
-                    0f
-                }
-                if (pureBlack) {
-                    Color.Black.copy(alpha = 1f - fadeProgress)
-                } else {
-                    MaterialTheme.colorScheme.surface.copy(alpha = 1f - fadeProgress)
-                }
+                Color.Black.copy(alpha = getPlayerBackgroundAlpha(state))
             }
         },
         onDismiss = {
@@ -661,19 +408,17 @@ fun BottomSheetPlayer(
                 isPlaying -> PlayerStatus.PLAYING
                 else -> PlayerStatus.PAUSED
             }
-            
-            // Transición inversa de alpha para el MiniPlayer
-            val progress = ((state.value - state.collapsedBound) / (state.expandedBound - state.collapsedBound))
-                .coerceIn(0f, 1f)
-            val miniPlayerAlpha = (1f - (progress * 5f)).coerceIn(0f, 1f)
 
             mediaMetadata?.let { metadata ->
                 Box(
                     modifier = Modifier
                         .navigationBarsPadding()
-                        .padding(bottom = navigationBarHeight) // Primero el padding para definir el límite táctil inferior
+                        .padding(bottom = navigationBarHeight)
                         .fillMaxWidth()
-                        .graphicsLayer { alpha = miniPlayerAlpha }
+                        .graphicsLayer {
+                            val progress = ((state.value - state.collapsedBound) / (state.expandedBound - state.collapsedBound)).coerceIn(0f, 1f)
+                            alpha = (1f - (progress * 5f)).coerceIn(0f, 1f)
+                        }
                         .bottomSheetDraggable(state)
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
@@ -689,8 +434,8 @@ fun BottomSheetPlayer(
                             if (isPlaying) {
                                 playerConnection.player.pause()
                             } else {
-                                val state = playerConnection.player.playbackState
-                                if (state == Player.STATE_IDLE || state == Player.STATE_ENDED) {
+                                val st = playerConnection.player.playbackState
+                                if (st == Player.STATE_IDLE || st == Player.STATE_ENDED) {
                                     playerConnection.player.prepare()
                                 }
                                 playerConnection.player.play()
@@ -699,220 +444,185 @@ fun BottomSheetPlayer(
                         onNext = { playerConnection.seekToNext() },
                         onPrevious = { playerConnection.seekToPrevious() },
                         onClick = { state.expandSoft() },
-                        position = position,
-                        duration = duration
+                        position = { position },
+                        duration = { duration }
                     )
                 }
             }
         },
     ) {
-        // Unificar el contenido del reproductor con una transición de alpha
-        val progress = ((state.value - state.collapsedBound) / (state.expandedBound - state.collapsedBound))
-            .coerceIn(0f, 1f)
-        val mainPlayerAlpha = ((progress - 0.2f) * 1.25f).coerceIn(0f, 1f)
-        
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .graphicsLayer { alpha = mainPlayerAlpha }
+                .graphicsLayer {
+                    val progress = ((state.value - state.collapsedBound) / (state.expandedBound - state.collapsedBound)).coerceIn(0f, 1f)
+                    alpha = ((progress - 0.2f) * 1.25f).coerceIn(0f, 1f)
+                }
                 .bottomSheetDraggable(state)
         ) {
             val onSliderValueChange: (Long) -> Unit = {
-            isUserSeeking = true
-            sliderPosition = it
-        }
-        val onSliderValueChangeFinished: () -> Unit = {
-            sliderPosition?.let {
-                val isTransitioning = playerConnection.player.currentMediaItem?.mediaId != mediaMetadata?.id
-                if (isTransitioning) {
-                    // During crossfade, we want to seek in the NEXT song (the one UI is showing)
-                    // The easiest way is to skip to it and then seek
-                    playerConnection.player.seekToNext()
-                    playerConnection.player.seekTo(it)
-                } else {
-                    playerConnection.player.seekTo(it)
-                }
-                position = it
+                isUserSeeking = true
+                sliderPosition = it
             }
-            isUserSeeking = false
-        }
-        val seekEnabled = duration > 0L
-        val updatedOnSliderValueChange by rememberUpdatedState(onSliderValueChange)
-        val updatedOnSliderValueChangeFinished by rememberUpdatedState(onSliderValueChangeFinished)
-
-        val enrichedMetadata = remember(mediaMetadata, currentSong) {
-            val meta = mediaMetadata ?: return@remember null
-            if (meta.album != null) return@remember meta
-            val dbAlbum = currentSong?.album
-            val dbAlbumId = currentSong?.song?.albumId
-            when {
-                dbAlbum != null -> meta.copy(
-                    album = MediaMetadata.Album(id = dbAlbum.id, title = dbAlbum.title)
-                )
-                dbAlbumId != null -> meta.copy(
-                    album = MediaMetadata.Album(
-                        id = dbAlbumId,
-                        title = currentSong?.song?.albumName.orEmpty()
-                    )
-                )
-                else -> meta
-            }
-        }
-
-        val controlsContent: @Composable ColumnScope.(MediaMetadata) -> Unit = { mediaMetadata ->
-            PlayerControlsContent(
-                mediaMetadata = mediaMetadata,
-                sliderStyle = sliderStyle,
-                playbackState = playbackState,
-                isPlaying = isPlaying,
-                isLoading = isLoading,
-                repeatMode = repeatMode,
-                canSkipPrevious = canSkipPrevious,
-                canSkipNext = canSkipNext,
-                sliderPosition = sliderPosition,
-                position = position,
-                duration = duration,
-                playerConnection = playerConnection,
-                navController = navController,
-                state = state,
-                menuState = menuState,
-                bottomSheetPageState = bottomSheetPageState,
-                clipboardManager = clipboardManager,
-                context = context,
-                onSliderValueChange = onSliderValueChange,
-                onSliderValueChangeFinished = onSliderValueChangeFinished,
-            )
-        }
-
-        if (!state.isCollapsed) {
-            PlayerBackground(
-                playerBackground = playerBackground,
-                mediaMetadata = mediaMetadata,
-                gradientColors = gradientColors,
-                disableBlur = disableBlur,
-                blurRadius = blurRadius,
-                playerCustomImageUri = playerCustomImageUri,
-                playerCustomBlur = playerCustomBlur,
-                playerCustomContrast = playerCustomContrast,
-                playerCustomBrightness = playerCustomBrightness
-            )
-        }
-
-        when (LocalConfiguration.current.orientation) {
-            Configuration.ORIENTATION_LANDSCAPE -> {
-                Row(
-                    modifier =
-                        Modifier
-                            .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal))
-                            .padding(bottom = queueSheetState.collapsedBound + 48.dp),
-                ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        val screenWidth = LocalConfiguration.current.screenWidthDp
-                        val thumbnailSize = (screenWidth * 0.4).dp
-                        Thumbnail(
-                            sliderPositionProvider = { sliderPosition },
-                            modifier = Modifier.size(thumbnailSize),
-                            isPlayerExpanded = state.isExpanded
-                        )
+            val onSliderValueChangeFinished: () -> Unit = {
+                sliderPosition?.let {
+                    val isTransitioning = playerConnection.player.currentMediaItem?.mediaId != mediaMetadata?.id
+                    if (isTransitioning) {
+                        playerConnection.player.seekToNext()
+                        playerConnection.player.seekTo(it)
+                    } else {
+                        playerConnection.player.seekTo(it)
                     }
+                    position = it
+                }
+                isUserSeeking = false
+            }
+
+            val enrichedMetadata = remember(mediaMetadata, currentSong) {
+                val meta = mediaMetadata ?: return@remember null
+                if (meta.album != null) return@remember meta
+                val dbAlbum = currentSong?.album
+                val dbAlbumId = currentSong?.song?.albumId
+                when {
+                    dbAlbum != null -> meta.copy(
+                        album = MediaMetadata.Album(id = dbAlbum.id, title = dbAlbum.title)
+                    )
+                    dbAlbumId != null -> meta.copy(
+                        album = MediaMetadata.Album(
+                            id = dbAlbumId,
+                            title = currentSong?.song?.albumName.orEmpty()
+                        )
+                    )
+                    else -> meta
+                }
+            }
+
+            val controlsContent: @Composable ColumnScope.(MediaMetadata) -> Unit = { mediaMetadata ->
+                PlayerControlsContent(
+                    mediaMetadata = mediaMetadata,
+                    sliderStyle = sliderStyle,
+                    playbackState = playbackState,
+                    isPlaying = isPlaying,
+                    isLoading = isLoading,
+                    repeatMode = repeatMode,
+                    canSkipPrevious = playerConnection.canSkipPrevious.collectAsStateWithLifecycle().value,
+                    canSkipNext = playerConnection.canSkipNext.collectAsStateWithLifecycle().value,
+                    sliderPosition = sliderPosition,
+                    position = { position },
+                    duration = { duration },
+                    playerConnection = playerConnection,
+                    navController = navController,
+                    state = state,
+                    menuState = menuState,
+                    bottomSheetPageState = bottomSheetPageState,
+                    clipboardManager = clipboardManager,
+                    context = context,
+                    onSliderValueChange = onSliderValueChange,
+                    onSliderValueChangeFinished = onSliderValueChangeFinished,
+                )
+            }
+
+            if (!state.isCollapsed) {
+                PlayerBackground(
+                    playerBackground = playerBackground,
+                    mediaMetadata = mediaMetadata,
+                    gradientColors = gradientColors,
+                    disableBlur = disableBlur,
+                    blurRadius = blurRadius
+                )
+            }
+
+            when (LocalConfiguration.current.orientation) {
+                Configuration.ORIENTATION_LANDSCAPE -> {
+                    Row(
+                        modifier =
+                            Modifier
+                                .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Horizontal))
+                                .padding(bottom = queueSheetState.collapsedBound + 48.dp),
+                    ) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            val screenWidth = LocalConfiguration.current.screenWidthDp
+                            val thumbnailSize = (screenWidth * 0.4).dp
+                            Thumbnail(
+                                sliderPositionProvider = { sliderPosition },
+                                modifier = Modifier.size(thumbnailSize),
+                                isPlayerExpanded = state.isExpanded
+                            )
+                        }
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            modifier =
+                                Modifier
+                                    .weight(1f)
+                                    .windowInsetsPadding(
+                                        WindowInsets.systemBars.only(
+                                            WindowInsetsSides.Top
+                                        )
+                                    ),
+                        ) {
+                            Spacer(Modifier.weight(1f))
+
+                            enrichedMetadata?.let {
+                                controlsContent(it)
+                            }
+
+                            Spacer(Modifier.weight(1f))
+                        }
+                    }
+                }
+
+                else -> {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         modifier =
                             Modifier
-                                .weight(1f)
                                 .windowInsetsPadding(
                                     WindowInsets.systemBars.only(
-                                        WindowInsetsSides.Top
+                                        WindowInsetsSides.Horizontal
                                     )
-                                ),
+                                )
+                                .padding(bottom = queueSheetState.collapsedBound),
                     ) {
-                        Spacer(Modifier.weight(1f))
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Thumbnail(
+                                sliderPositionProvider = { sliderPosition },
+                                modifier = Modifier.nestedScroll(state.preUpPostDownNestedScrollConnection),
+                                isPlayerExpanded = state.isExpanded
+                            )
+                        }
 
                         enrichedMetadata?.let {
                             controlsContent(it)
                         }
 
-                        Spacer(Modifier.weight(1f))
+                        Spacer(Modifier.height(30.dp))
                     }
                 }
             }
-
-            else -> {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier =
-                        Modifier
-                            .windowInsetsPadding(
-                                WindowInsets.systemBars.only(
-                                    WindowInsetsSides.Horizontal
-                                )
-                            )
-                            .padding(bottom = queueSheetState.collapsedBound),
-                ) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Thumbnail(
-                            sliderPositionProvider = { sliderPosition },
-                            modifier = Modifier.nestedScroll(state.preUpPostDownNestedScrollConnection),
-                            isPlayerExpanded = state.isExpanded
-                        )
-                    }
-
-                    enrichedMetadata?.let {
-                        controlsContent(it)
-                    }
-
-                    Spacer(Modifier.height(30.dp))
-                }
-            }
-        }
-
-        // --- AQUÍ CERRAMOS EL BOX DEL MAIN PLAYER CONTENIDO ---
-        }
-
-        val queueOnBackgroundColor = ArmoryColors.Gold1
-        val queueSurfaceColor = if (pureBlack) Color.Black else MaterialTheme.colorScheme.surface
-
-        val (_, _) = when (playerButtonsStyle) {
-            PlayerButtonsStyle.DEFAULT -> Pair(queueOnBackgroundColor, queueSurfaceColor)
-            PlayerButtonsStyle.SECONDARY -> Pair(
-                MaterialTheme.colorScheme.secondary,
-                MaterialTheme.colorScheme.onSecondary
-            )
         }
 
         Queue(
             state = queueSheetState,
             playerBottomSheetState = state,
             navController = navController,
-            backgroundColor =
-                if (pureBlack) {
-                    Color.Black
-                } else {
-                    MaterialTheme.colorScheme.surfaceContainer
-                },
-            onBackgroundColor = queueOnBackgroundColor,
+            backgroundColor = Color.Black,
+            onBackgroundColor = ArmoryColors.Gold1,
             textBackgroundColor = textBackgroundColor,
-            textButtonColor = textButtonColor,
-            iconButtonColor = iconButtonColor,
             onShowLyrics = { lyricsSheetState.expandSoft() },
-            pureBlack = pureBlack,
         )
 
-        // Lyrics BottomSheet - separate from Queue
         mediaMetadata?.let { metadata ->
             BottomSheet(
                 state = lyricsSheetState,
                 backgroundColor = Color.Unspecified,
-                onDismiss = { /* Optional dismiss action */ },
-                collapsedContent = {
-                    // Empty collapsed content - fully hidden when collapsed
-                }
+                onDismiss = { },
+                collapsedContent = {}
             ) {
                 Box(
                     modifier = Modifier
@@ -927,445 +637,9 @@ fun BottomSheetPlayer(
                         mediaMetadata = metadata,
                         onBackClick = { lyricsSheetState.collapseSoft() },
                         navController = navController,
-                        lyricsSyncOffset = lyricsSyncOffset,
+                        lyricsSyncOffset = 0,
                         modifier = modifier,
                     )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun V7PlayerBackdrop(
-    thumbnailUrl: String?,
-    disableBlur: Boolean,
-    label: String,
-    modifier: Modifier = Modifier,
-) {
-    val cloudyRadius = 100
-    val blurMaskStart = (1f - V7BackdropBlurHeightFraction).coerceIn(0f, 0.85f)
-    val blurMaskMid = (blurMaskStart + 0.12f).coerceIn(blurMaskStart, 0.95f)
-    val blurMaskSolid = (blurMaskStart + 0.22f).coerceIn(blurMaskMid, 1f)
-    val baseArtworkScale = if (disableBlur) 1.03f else 1.06f
-    val baseArtworkAlpha = if (disableBlur) 0.72f else 0.82f
-    val surfaceTint = MaterialTheme.colorScheme.surface
-
-    Box(
-        modifier = modifier.fillMaxSize(),
-    ) {
-        AnimatedContent(
-            targetState = thumbnailUrl,
-            transitionSpec = {
-                fadeIn(tween(900)) togetherWith fadeOut(tween(900))
-            },
-            label = label,
-        ) { artworkUrl ->
-            if (artworkUrl != null) {
-                Box(modifier = Modifier.fillMaxSize()) {
-                    AsyncImage(
-                        model = artworkUrl,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .graphicsLayer {
-                                scaleX = baseArtworkScale
-                                scaleY = baseArtworkScale
-                                alpha = baseArtworkAlpha
-                            }
-                    )
-
-                    if (!disableBlur) {
-                        AsyncImage(
-                            model = artworkUrl,
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .cloudy(radius = cloudyRadius)
-                                .graphicsLayer {
-                                    compositingStrategy = CompositingStrategy.Offscreen
-                                }
-                                .drawWithCache {
-                                    val blurMask = Brush.verticalGradient(
-                                        colorStops = arrayOf(
-                                            0f to Color.Transparent,
-                                            blurMaskStart to Color.Transparent,
-                                            blurMaskMid to Color.Black.copy(alpha = 0.6f),
-                                            blurMaskSolid to Color.Black,
-                                            1f to Color.Black,
-                                        )
-                                    )
-
-                                    onDrawWithContent {
-                                        drawContent()
-                                        drawRect(
-                                            brush = blurMask,
-                                            blendMode = BlendMode.DstIn,
-                                        )
-                                    }
-                                }
-                        )
-                    }
-                }
-            } else {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color.Black)
-                )
-            }
-        }
-
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.08f))
-        )
-
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colorStops = arrayOf(
-                            0f to Color.Black.copy(alpha = 0.18f),
-                            0.34f to Color.Transparent,
-                            0.64f to Color.Black.copy(alpha = 0.22f),
-                            1f to Color.Black.copy(alpha = 0.82f),
-                        )
-                    )
-                )
-        )
-
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        colorStops = arrayOf(
-                            0f to Color.Transparent,
-                            0.56f to Color.Transparent,
-                            0.8f to surfaceTint.copy(alpha = 0.16f),
-                            1f to surfaceTint.copy(alpha = 0.3f),
-                        )
-                    )
-                )
-        )
-    }
-}
-
-@Composable
-private fun LittlePlayerContent(
-    mediaMetadata: MediaMetadata,
-    sliderPosition: Long?,
-    positionMs: Long,
-    durationMs: Long,
-    textColor: Color,
-    saved: Boolean,
-    onCollapse: () -> Unit,
-    onToggleSaved: () -> Unit,
-    onExpandQueue: () -> Unit,
-    onMenuClick: () -> Unit,
-) {
-    BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val titleColor = textColor.copy(alpha = 0.95f)
-        val secondaryColor = textColor.copy(alpha = 0.6f)
-        val timeColor = textColor.copy(alpha = 0.85f)
-
-        val scale =
-            minOf(maxWidth / 420.dp, maxHeight / 260.dp)
-                .coerceIn(0.78f, 1.15f)
-
-        val titleSize = (56f * scale).sp
-        val timeSize = (44f * scale).sp
-        val iconSize = (26f * scale).dp
-        val collapseIconSize = (28f * scale).dp
-        val horizontalPadding = (18f * scale).dp
-        val verticalPadding = (10f * scale).dp
-
-        val displayPositionMs = sliderPosition ?: positionMs
-
-        val timeText = remember(displayPositionMs, durationMs) {
-            val positionText = makeTimeString(displayPositionMs)
-            val durationText = if (durationMs != C.TIME_UNSET) makeTimeString(durationMs) else ""
-            if (durationText.isBlank()) positionText else "$positionText/$durationText"
-        }
-
-        val artistsText = remember(mediaMetadata.artists) {
-            mediaMetadata.artists.joinToString(separator = ", ") { artist -> artist.name }
-        }
-
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = horizontalPadding, vertical = verticalPadding),
-        ) {
-            Spacer(Modifier.weight(1f))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Top,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    AnimatedContent(
-                        targetState = mediaMetadata.title,
-                        transitionSpec = { fadeIn() togetherWith fadeOut() },
-                        label = "little_title",
-                    ) { title ->
-                        Text(
-                            text = title,
-                            style = AppTypography.titleStyle,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.basicMarquee(),
-                        )
-                    }
-
-                    Spacer(Modifier.height((10f * scale).dp))
-
-                    mediaMetadata.album?.title?.takeIf { it.isNotBlank() }?.let { albumTitle ->
-                        AnimatedContent(
-                            targetState = albumTitle,
-                            transitionSpec = { fadeIn() togetherWith fadeOut() },
-                            label = "little_album",
-                        ) { album ->
-                            Text(
-                                text = album,
-                                style = AppTypography.bodyStyle,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.basicMarquee(),
-                            )
-                        }
-                    }
-
-                    artistsText.takeIf { it.isNotBlank() }?.let { artists ->
-                        AnimatedContent(
-                            targetState = artists,
-                            transitionSpec = { fadeIn() togetherWith fadeOut() },
-                            label = "little_artists",
-                        ) { artistLine ->
-                            Text(
-                                text = "by - $artistLine",
-                                style = AppTypography.bodyStyle,
-                                color = ArtistNameColor,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.basicMarquee(),
-                            )
-                        }
-                    }
-                }
-
-                Spacer(Modifier.width((16f * scale).dp))
-
-                Text(
-                    text = timeText,
-                    style = AppTypography.captionStyle,
-                    textAlign = TextAlign.End,
-                    maxLines = 1,
-                    modifier = Modifier.widthIn(min = (140f * scale).dp),
-                )
-            }
-
-            Spacer(Modifier.height((14f * scale).dp))
-
-            Spacer(Modifier.height((6f * scale).dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.expand_more),
-                    contentDescription = null,
-                    tint = ArmoryColors.Gold2,
-                    modifier =
-                        Modifier
-                            .size(collapseIconSize)
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                                onClick = onCollapse,
-                            ),
-                )
-
-                Spacer(Modifier.weight(1f))
-
-                Icon(
-                    painter = painterResource(if (saved) R.drawable.favorite else R.drawable.favorite_border),
-                    contentDescription = null,
-                    tint = if (saved) ArmoryColors.Gold2 else ArmoryColors.TextMuted,
-                    modifier =
-                        Modifier
-                            .size(iconSize)
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                                onClick = onToggleSaved,
-                            ),
-                )
-
-                Spacer(Modifier.width((18f * scale).dp))
-
-                Icon(
-                    painter = painterResource(R.drawable.queue_music),
-                    contentDescription = null,
-                    tint = textColor.copy(alpha = 0.78f),
-                    modifier =
-                        Modifier
-                            .size(iconSize)
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                                onClick = onExpandQueue,
-                            ),
-                )
-
-                Spacer(Modifier.width((18f * scale).dp))
-
-                Icon(
-                    painter = painterResource(R.drawable.more_vert),
-                    contentDescription = null,
-                    tint = textColor.copy(alpha = 0.78f),
-                    modifier =
-                        Modifier
-                            .size(iconSize)
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                                onClick = onMenuClick,
-                            ),
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun LandscapeLikeBox(
-    modifier: Modifier = Modifier,
-    content: @Composable () -> Unit,
-) {
-    Layout(
-        content = content,
-        modifier = modifier.graphicsLayer { clip = true },
-    ) { measurables, constraints ->
-        val measurable = measurables.firstOrNull()
-        if (measurable == null) {
-            layout(constraints.minWidth, constraints.minHeight) {}
-        } else {
-            val swappedConstraints =
-                Constraints(
-                    minWidth = constraints.minHeight,
-                    maxWidth = constraints.maxHeight,
-                    minHeight = constraints.minWidth,
-                    maxHeight = constraints.maxWidth,
-                )
-
-            val placeable = measurable.measure(swappedConstraints)
-            val width = constraints.maxWidth
-            val height = constraints.maxHeight
-            val rotatedWidth = placeable.height
-            val rotatedHeight = placeable.width
-
-            val x = ((width - rotatedWidth) / 2).coerceAtLeast(0)
-            val y = ((height - rotatedHeight) / 2).coerceAtLeast(0)
-
-            layout(width, height) {
-                placeable.placeWithLayer(x, y) {
-                    transformOrigin = TransformOrigin(0f, 0f)
-                    rotationZ = 90f
-                    translationX = placeable.height.toFloat()
-                }
-            }
-        }
-    }
-}
-
-private fun Modifier.littlePlayerOverlayGestures(
-    seekEnabled: Boolean,
-    durationMs: Long,
-    progressFraction: Float,
-    canSkipPrevious: Boolean,
-    canSkipNext: Boolean,
-    onSeekToPositionMs: (Long) -> Unit,
-    onSeekFinished: () -> Unit,
-    onSkipPrevious: () -> Unit,
-    onSkipNext: () -> Unit,
-): Modifier {
-    return pointerInput(seekEnabled, durationMs, canSkipPrevious, canSkipNext) {
-        var lastTapUptimeMs = 0L
-        var lastTapPosition: Offset? = null
-        val doubleTapTimeoutMs = viewConfiguration.doubleTapTimeoutMillis
-        val touchSlop = viewConfiguration.touchSlop
-
-        awaitEachGesture {
-            val down = awaitFirstDown(requireUnconsumed = true)
-            val pointerId = down.id
-
-            var upPosition: Offset
-            val minOverlayHeightPx = 24.dp.toPx()
-            val overlayHeightPx =
-                (progressFraction * size.height).coerceAtLeast(minOverlayHeightPx)
-            val seekAllowedFromDown =
-                seekEnabled &&
-                        durationMs > 0L && down.position.y <= overlayHeightPx
-
-            var isSeeking = false
-
-            while (true) {
-                val event = awaitPointerEvent(PointerEventPass.Main)
-                val change = event.changes.firstOrNull { it.id == pointerId } ?: continue
-                upPosition = change.position
-
-                if (!change.pressed) break
-
-                if (!isSeeking && seekAllowedFromDown) {
-                    val distanceFromDown = (change.position - down.position).getDistance()
-                    if (distanceFromDown > touchSlop) isSeeking = true
-                }
-
-                if (isSeeking) {
-                    val fraction =
-                        if (size.height > 0) (change.position.y / size.height.toFloat()) else 0f
-                    val clampedFraction = fraction.coerceIn(0f, 1f)
-
-                    val targetMs =
-                        (durationMs.toDouble() * clampedFraction.toDouble()).roundToLong().coerceIn(0L, durationMs)
-                    onSeekToPositionMs(targetMs)
-                    change.consume()
-                }
-            }
-
-            if (isSeeking) {
-                onSeekFinished()
-                lastTapUptimeMs = 0L
-                lastTapPosition = null
-            } else {
-                val now = SystemClock.uptimeMillis()
-                val previousTapPosition = lastTapPosition
-                val isDoubleTap =
-                    previousTapPosition != null &&
-                            (now - lastTapUptimeMs) <= doubleTapTimeoutMs &&
-                            (upPosition - previousTapPosition).getDistance() <= (touchSlop * 2f)
-
-                if (isDoubleTap) {
-                    val isTopSide = upPosition.y < size.height / 2f
-                    if (isTopSide) {
-                        if (canSkipPrevious) onSkipPrevious()
-                    } else {
-                        if (canSkipNext) onSkipNext()
-                    }
-                    lastTapUptimeMs = 0L
-                    lastTapPosition = null
-                } else {
-                    lastTapUptimeMs = now
-                    lastTapPosition = upPosition
                 }
             }
         }

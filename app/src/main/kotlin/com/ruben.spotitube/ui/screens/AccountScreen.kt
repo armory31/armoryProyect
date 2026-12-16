@@ -45,17 +45,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.Slider
-import com.ruben.spotitube.constants.PlayerBackgroundStyle
-import com.ruben.spotitube.constants.PlayerBackgroundStyleKey
-import com.ruben.spotitube.constants.PlayerCustomBlurKey
-import com.ruben.spotitube.constants.PlayerCustomBrightnessKey
-import com.ruben.spotitube.constants.PlayerCustomContrastKey
-import com.ruben.spotitube.constants.SliderStyle
-import com.ruben.spotitube.constants.SliderStyleKey
-import com.ruben.spotitube.utils.rememberEnumPreference
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -92,7 +81,6 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import com.ruben.spotitube.BuildConfig
-import com.ruben.spotitube.ui.LocalDatabase
 import com.ruben.spotitube.ui.LocalPlayerConnection
 import com.ruben.spotitube.ui.LocalPlayerAwareWindowInsets
 import com.ruben.spotitube.ui.LocalSyncManager
@@ -121,7 +109,6 @@ fun AccountScreen(
 ) {
     val context = LocalContext.current
     val syncManager = LocalSyncManager.current
-    val database = LocalDatabase.current
     val playerConnection = LocalPlayerConnection.current
     val session = remember { SessionManager(context) }
     val coroutineScope = rememberCoroutineScope()
@@ -131,18 +118,19 @@ fun AccountScreen(
     val (pauseListenHistory) = rememberPreference(PauseListenHistoryKey, false)
     val currentUser = remember { FirebaseAuth.getInstance().currentUser }
 
-    val accountEmail = session.getEmail().ifEmpty { currentUser?.email ?: "" }
-    val accountName = session.getNombre().takeIf { it.isNotBlank() && it != "Usuario" }
-        ?: accountNamePref.takeIf { it.isNotBlank() }
-        ?: currentUser?.displayName?.takeIf { it.isNotBlank() }
-        ?: currentUser?.email?.substringBefore("@")?.takeIf { it.isNotBlank() }
-        ?: "Usuario"
+    val accountEmail = remember(currentUser) { session.getEmail().ifEmpty { currentUser?.email ?: "" } }
+    val accountName = remember(currentUser, accountNamePref) {
+        session.getNombre().takeIf { it.isNotBlank() && it != "Usuario" }
+            ?: accountNamePref.takeIf { it.isNotBlank() }
+            ?: currentUser?.displayName?.takeIf { it.isNotBlank() }
+            ?: currentUser?.email?.substringBefore("@")?.takeIf { it.isNotBlank() }
+            ?: "Usuario"
+    }
     val avatarUrl = rememberAvatarUrl()
 
     var showLogoutConfirmation by rememberSaveable { mutableStateOf(false) }
     var showLogoutProgress by rememberSaveable { mutableStateOf(false) }
     var showEditNameDialog by rememberSaveable { mutableStateOf(false) }
-    var showTemporaryAppearanceDialog by rememberSaveable { mutableStateOf(false) }
     var isBackupLoading by remember { mutableStateOf(false) }
     val restoreCoordinator = LocalRestoreCoordinator.current
     val isRestoring by restoreCoordinator.isRestoring.collectAsStateWithLifecycle()
@@ -163,15 +151,24 @@ fun AccountScreen(
             coroutineScope.launch(Dispatchers.IO) {
                 try {
                     val bitmap = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                        ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, selectedUri))
+                        ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, selectedUri)) { decoder, info, _ ->
+                            val dimension = minOf(info.size.width, info.size.height)
+                            decoder.setTargetSize(dimension, dimension)
+                            val left = (info.size.width - dimension) / 2
+                            val top = (info.size.height - dimension) / 2
+                            decoder.setCrop(android.graphics.Rect(left, top, left + dimension, top + dimension))
+                        }
                     } else {
                         @Suppress("DEPRECATION")
-                        MediaStore.Images.Media.getBitmap(context.contentResolver, selectedUri)
+                        val original = MediaStore.Images.Media.getBitmap(context.contentResolver, selectedUri)
+                        val dimension = minOf(original.width, original.height)
+                        val left = (original.width - dimension) / 2
+                        val top = (original.height - dimension) / 2
+                        Bitmap.createBitmap(original, left, top, dimension, dimension)
                     }
-                    val scaledBitmap = Bitmap.createScaledBitmap(bitmap, 256, 256, true)
                     val avatarFile = File(context.filesDir, "avatar_${System.currentTimeMillis()}.jpg")
                     FileOutputStream(avatarFile).use { out ->
-                        scaledBitmap.compress(Bitmap.CompressFormat.JPEG, 90, out)
+                        bitmap.compress(Bitmap.CompressFormat.JPEG, 90, out)
                     }
                     val savedUriStr = Uri.fromFile(avatarFile).toString()
                     withContext(Dispatchers.Main) {
@@ -214,12 +211,6 @@ fun AccountScreen(
                 }
             },
             onDismiss = { showEditNameDialog = false }
-        )
-    }
-
-    if (showTemporaryAppearanceDialog) {
-        TemporaryPlayerAppearanceDialog(
-            onDismiss = { showTemporaryAppearanceDialog = false }
         )
     }
 
@@ -544,7 +535,8 @@ fun AccountScreen(
             Spacer(modifier = Modifier.height(24.dp))
 
             // ── Cabecera AJUSTES ──
-            Text(                text = "Ajustes",
+            Text(
+                text = "Ajustes",
                 style = AppTypography.headlineStyle,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary,
@@ -583,17 +575,6 @@ fun AccountScreen(
                                 ) { navController.navigate("year_in_music") }
                             )
                         }
-                        add(
-                            AccountSettingItem(
-                                R.drawable.style,
-                                "[TEMPORAL] Apariencia Reproductor",
-                                "Fondo (Glow, Blur...) y barra de progreso",
-                                titleColor = MaterialTheme.colorScheme.primary,
-                                iconTint = MaterialTheme.colorScheme.primary
-                            ) {
-                                showTemporaryAppearanceDialog = true
-                            }
-                        )
                         add(AccountSettingItem(R.drawable.storage, stringResource(R.string.storage), stringResource(R.string.cache)) { navController.navigate("settings/storage") })
                         add(AccountSettingItem(R.drawable.update, stringResource(R.string.updates), BuildConfig.VERSION_NAME) { navController.navigate("settings/update") })
                     }
@@ -617,8 +598,6 @@ fun AccountScreen(
                     }
                 }
             }
-
-            Spacer(modifier = Modifier.height(32.dp))
 
             Spacer(modifier = Modifier.height(32.dp))
         }
@@ -700,167 +679,3 @@ private data class AccountSettingItem(
     val isLoading: Boolean = false,
     val onClick: () -> Unit
 )
-
-@Composable
-private fun TemporaryPlayerAppearanceDialog(onDismiss: () -> Unit) {
-    var playerBackgroundStyle by rememberEnumPreference(PlayerBackgroundStyleKey, PlayerBackgroundStyle.DEFAULT)
-    var sliderStyle by rememberEnumPreference(SliderStyleKey, SliderStyle.Standard)
-
-    val (playerCustomBlur, onPlayerCustomBlurChange) = rememberPreference(PlayerCustomBlurKey, 25f)
-    val (playerCustomContrast, onPlayerCustomContrastChange) = rememberPreference(PlayerCustomContrastKey, 1f)
-    val (playerCustomBrightness, onPlayerCustomBrightnessChange) = rememberPreference(PlayerCustomBrightnessKey, 1f)
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(6.dp),
-                    color = MaterialTheme.colorScheme.error.copy(alpha = 0.2f)
-                ) {
-                    Text(
-                        text = "TEMPORAL",
-                        style = AppTypography.captionStyle,
-                        color = MaterialTheme.colorScheme.error,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-                    )
-                }
-                Text(
-                    text = "Ajustes del Reproductor",
-                    style = AppTypography.titleStyle,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-        },
-        text = {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                // Background Style
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        text = "Estilo de Fondo",
-                        style = AppTypography.labelStyle,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        PlayerBackgroundStyle.entries.forEach { bg ->
-                            val selected = playerBackgroundStyle == bg
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .clickable { playerBackgroundStyle = bg }
-                            ) {
-                                Text(
-                                    text = bg.name,
-                                    style = AppTypography.captionStyle,
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // Custom Background Sliders
-                if (playerBackgroundStyle == PlayerBackgroundStyle.CUSTOM) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(
-                                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                                RoundedCornerShape(12.dp)
-                            )
-                            .padding(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text("Parámetros Fondo Personalizado", style = AppTypography.captionStyle, fontWeight = FontWeight.Bold)
-
-                        Column {
-                            Text("Desenfoque: ${playerCustomBlur.toInt()} dp", style = AppTypography.captionStyle)
-                            Slider(
-                                value = playerCustomBlur,
-                                onValueChange = onPlayerCustomBlurChange,
-                                valueRange = 0f..48f
-                            )
-                        }
-
-                        Column {
-                            Text("Contraste: ${String.format(java.util.Locale.US, "%.2f", playerCustomContrast)}", style = AppTypography.captionStyle)
-                            Slider(
-                                value = playerCustomContrast,
-                                onValueChange = onPlayerCustomContrastChange,
-                                valueRange = 0.5f..2.0f
-                            )
-                        }
-
-                        Column {
-                            Text("Brillo: ${String.format(java.util.Locale.US, "%.2f", playerCustomBrightness)}", style = AppTypography.captionStyle)
-                            Slider(
-                                value = playerCustomBrightness,
-                                onValueChange = onPlayerCustomBrightnessChange,
-                                valueRange = 0.5f..2.0f
-                            )
-                        }
-                    }
-                }
-
-                // Slider Style
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(
-                        text = "Estilo de Barra de Progreso",
-                        style = AppTypography.labelStyle,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        SliderStyle.entries.forEach { slider ->
-                            val selected = sliderStyle == slider
-                            Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant,
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .clickable { sliderStyle = slider }
-                            ) {
-                                Text(
-                                    text = slider.name,
-                                    style = AppTypography.captionStyle,
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                                    color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-        },
-        confirmButton = {
-            FilledTonalButton(onClick = onDismiss) {
-                Text("Listo")
-            }
-        }
-    )
-}

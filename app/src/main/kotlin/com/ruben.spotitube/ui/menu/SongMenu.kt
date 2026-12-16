@@ -78,7 +78,6 @@ import com.ruben.spotitube.constants.ArtistSeparatorsKey
 import com.ruben.spotitube.constants.ExternalDownloaderEnabledKey
 import com.ruben.spotitube.constants.ExternalDownloaderPackageKey
 import com.ruben.spotitube.constants.ListThumbnailSize
-import com.ruben.spotitube.constants.SpeedDialSongIdsKey
 import com.ruben.spotitube.db.entities.DownloadOriginType
 import com.ruben.spotitube.db.entities.Event
 import com.ruben.spotitube.db.entities.PlaylistSong
@@ -144,16 +143,6 @@ fun SongMenu(
     val (artistSeparators) = rememberPreference(ArtistSeparatorsKey, defaultValue = ",;/&")
     val (externalDownloaderEnabled) = rememberPreference(ExternalDownloaderEnabledKey, defaultValue = false)
     val (externalDownloaderPackage) = rememberPreference(ExternalDownloaderPackageKey, defaultValue = "")
-    val (speedDialSongIds, onSpeedDialSongIdsChange) = rememberPreference(SpeedDialSongIdsKey, "")
-    val speedDialSongs = remember(speedDialSongIds) {
-        speedDialSongIds
-            .split(",")
-            .map { it.trim() }
-            .filter { it.isNotEmpty() }
-            .distinct()
-            .take(24)
-    }
-    val isInSpeedDial = remember(speedDialSongs, song.id) { song.id in speedDialSongs }
 
     val orderedArtists = remember(song) { song.artists }
 
@@ -517,36 +506,7 @@ fun SongMenu(
             Spacer(modifier = Modifier.height(12.dp))
         }
 
-        item {
-            MenuSurfaceSection(modifier = Modifier.padding(vertical = 6.dp)) {
-                ListItem(
-                    headlineContent = {
-                        Text(
-                            text = stringResource(
-                                if (isInSpeedDial) R.string.remove_from_speed_dial
-                                else R.string.pin_to_speed_dial,
-                            ),
-                        )
-                    },
-                    leadingContent = {
-                        Icon(
-                            painter = painterResource(if (isInSpeedDial) R.drawable.bookmark_filled else R.drawable.bookmark),
-                            contentDescription = null,
-                        )
-                    },
-                    modifier = Modifier.clickable {
-                        val updatedIds = if (isInSpeedDial) {
-                            speedDialSongs.filterNot { it == song.id }
-                        } else {
-                            (speedDialSongs + song.id).distinct().take(24)
-                        }
-                        onSpeedDialSongIdsChange(updatedIds.joinToString(","))
-                        onDismiss()
-                    },
-                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                )
-            }
-        }
+
 
         item {
             Spacer(modifier = Modifier.height(12.dp))

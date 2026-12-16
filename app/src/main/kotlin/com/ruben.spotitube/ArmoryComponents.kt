@@ -359,10 +359,12 @@ fun MiniPlayer(
     onNext: () -> Unit,
     onPrevious: () -> Unit,
     onClick: () -> Unit,
-    position: Long = 0L,
-    duration: Long = 0L
+    position: () -> Long = { 0L },
+    duration: () -> Long = { 0L }
 ) {
-    val progress = if (duration > 0) position.toFloat() / duration else 0f
+    val currentPosition = position()
+    val currentDuration = duration()
+    val progress = if (currentDuration > 0) currentPosition.toFloat() / currentDuration else 0f
     
     var isPressed by remember { mutableStateOf(false) }
     val scale by animateFloatAsState(if (isPressed) 0.97f else 1f, label = "scale")
@@ -494,8 +496,8 @@ fun ArmoryBottomBar(
                             onNext = onNext,
                             onPrevious = onPrevious,
                             onClick = onPlayerClick,
-                            position = position,
-                            duration = duration
+                            position = { position },
+                            duration = { duration }
                         )
                     }
                 }

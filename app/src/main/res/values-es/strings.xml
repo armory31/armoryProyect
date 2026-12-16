@@ -11,7 +11,7 @@
     <string name="year_in_music_subtitle">Resumen de tu año musical</string>
     <string name="mood_and_genres">Géneros</string>
     <string name="account">Cuenta</string>
-    <string name="speed_dial">Marcado rápido</string>
+
     <string name="similar_to">Similar a</string>
     <string name="latest_from">Lo nuevo de</string>
     <string name="select_playlist_to_sync">Selecciona playlist para sincronizar</string>
@@ -165,8 +165,6 @@
     <string name="playlist_synced">Playlist sincronizada</string>
     <string name="undo">Deshacer</string>
     <string name="lyrics_not_found">Letras no encontradas</string>
-    <string name="sleep_timer">Temporizador de reposo</string>
-    <string name="end_of_song">Fin de la canción</string>
     <plurals name="minute">
         <item quantity="one">%d minuto</item>
         <item quantity="many">%d minutos</item>
@@ -361,8 +359,7 @@
     <string name="subscribe">Suscribirse</string>
     <string name="now_playing">Reproduciendo ahora</string>
     <string name="starting_radio">Iniciando radio…</string>
-    <string name="remove_from_speed_dial">Quitar de marcado rápido</string>
-    <string name="pin_to_speed_dial">Fijar en marcado rápido</string>
+
     <string name="link_copied">Enlace copiado</string>
     <string name="dislike_all">No me gusta todo</string>
     <string name="like_all">Me gusta todo</string>

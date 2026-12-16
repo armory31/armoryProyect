@@ -6,15 +6,10 @@
  * Licensed Under GPL-3.0 | see git history for contributors
  */
 
-
-
 package com.ruben.spotitube.ui.player
 import com.ruben.spotitube.AppTypography
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
-import androidx.compose.foundation.basicMarquee
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -34,7 +29,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
@@ -42,21 +36,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.ToggleButtonDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -64,20 +49,15 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.media3.common.Player
 import coil3.compose.AsyncImage
 import com.ruben.spotitube.R
 import com.ruben.spotitube.models.MediaMetadata
-import com.ruben.spotitube.ui.component.ActionPromptDialog
 import com.ruben.spotitube.ui.component.BottomSheetState
 import com.ruben.spotitube.ui.component.bottomSheetDraggable
 import com.ruben.spotitube.utils.makeTimeString
-import kotlin.math.roundToInt
-
 
 /**
  * Current Song Header shown at the top of the queue
@@ -87,7 +67,6 @@ import kotlin.math.roundToInt
 fun CurrentSongHeader(
     sheetState: BottomSheetState,
     mediaMetadata: MediaMetadata?,
-    isPlaying: Boolean,
     repeatMode: Int,
     shuffleModeEnabled: Boolean,
     locked: Boolean,
@@ -335,528 +314,13 @@ fun CurrentSongHeader(
 }
 
 /**
- * Shared Sleep Timer Dialog component used in both Queue and Player.
- */
-@Composable
-fun SleepTimerDialog(
-    onDismiss: () -> Unit,
-    onConfirm: (Int) -> Unit,
-    onEndOfSong: () -> Unit,
-    initialValue: Float = 30f
-) {
-    var sleepTimerValue by remember { mutableFloatStateOf(initialValue) }
-
-    ActionPromptDialog(
-        titleBar = {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.Center
-            ) {
-                Text(
-                    text = stringResource(R.string.sleep_timer),
-                    overflow = TextOverflow.Ellipsis,
-                    maxLines = 1,
-                    style = AppTypography.sectionStyle,
-                )
-            }
-        },
-        onDismiss = onDismiss,
-        onConfirm = {
-            onConfirm(sleepTimerValue.roundToInt())
-        },
-        onCancel = onDismiss,
-        onReset = {
-            sleepTimerValue = 30f
-        },
-        content = {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(
-                    text = pluralStringResource(
-                        R.plurals.minute,
-                        sleepTimerValue.roundToInt(),
-                        sleepTimerValue.roundToInt()
-                    ),
-                    style = AppTypography.bodyStyle,
-                )
-
-                Spacer(Modifier.height(16.dp))
-
-                Slider(
-                    value = sleepTimerValue,
-                    onValueChange = { sleepTimerValue = it },
-                    valueRange = 5f..120f,
-                    steps = (120 - 5) / 5 - 1,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                Spacer(Modifier.height(8.dp))
-
-                OutlinedButton(onClick = onEndOfSong, shapes = ButtonDefaults.shapes()) {
-                    Text(stringResource(R.string.end_of_song))
-                }
-            }
-        }
-    )
-}
-
-
-
-/**
- * V2 Design Style collapsed queue content.
- */
-@Composable
-fun QueueCollapsedContentV2(
-    textBackgroundColor: Color,
-    textButtonColor: Color,
-    iconButtonColor: Color,
-    sleepTimerEnabled: Boolean,
-    sleepTimerTimeLeft: Long,
-    repeatMode: Int,
-    mediaMetadata: MediaMetadata?,
-    onExpandQueue: () -> Unit,
-    onSleepTimerClick: () -> Unit,
-    onShowLyrics: () -> Unit,
-    onRepeatModeClick: () -> Unit,
-    onMenuClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(modifier = modifier.fillMaxWidth()) {
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 30.dp, vertical = 10.dp)
-                .windowInsetsPadding(
-                    WindowInsets.systemBars.only(
-                        WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal
-                    ),
-                ),
-        ) {
-            val buttonSize = 42.dp
-            val iconSize = 24.dp
-            val borderColor = textBackgroundColor.copy(alpha = 0.35f)
-
-            // Queue button
-            Box(
-                modifier = Modifier
-                    .size(buttonSize)
-                    .clip(
-                        RoundedCornerShape(
-                            topStart = 50.dp,
-                            bottomStart = 50.dp,
-                            topEnd = 10.dp,
-                            bottomEnd = 10.dp
-                        )
-                    )
-                    .border(
-                        1.dp,
-                        borderColor,
-                        RoundedCornerShape(
-                            topStart = 50.dp,
-                            bottomStart = 50.dp,
-                            topEnd = 10.dp,
-                            bottomEnd = 10.dp
-                        )
-                    )
-                    .clickable { onExpandQueue() },
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.queue_music),
-                    contentDescription = null,
-                    modifier = Modifier.size(iconSize),
-                    tint = textBackgroundColor
-                )
-            }
-
-            // Sleep timer button
-            Box(
-                modifier = Modifier
-                    .size(buttonSize)
-                    .clip(RoundedCornerShape(10.dp))
-                    .border(1.dp, borderColor, RoundedCornerShape(10.dp))
-                    .clickable { onSleepTimerClick() },
-                contentAlignment = Alignment.Center
-            ) {
-                AnimatedContent(
-                    label = "sleepTimer",
-                    targetState = sleepTimerEnabled,
-                ) { enabled ->
-                    if (enabled) {
-                        Text(
-                            text = makeTimeString(sleepTimerTimeLeft),
-                            color = textBackgroundColor,
-                            fontSize = 10.sp,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .basicMarquee()
-                        )
-                    } else {
-                        Icon(
-                            painter = painterResource(id = R.drawable.bedtime),
-                            contentDescription = null,
-                            modifier = Modifier.size(iconSize),
-                            tint = textBackgroundColor
-                        )
-                    }
-                }
-            }
-
-            // Lyrics button
-            Box(
-                modifier = Modifier
-                    .size(buttonSize)
-                    .clip(RoundedCornerShape(10.dp))
-                    .border(1.dp, borderColor, RoundedCornerShape(10.dp))
-                    .clickable { onShowLyrics() },
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.lyrics),
-                    contentDescription = null,
-                    modifier = Modifier.size(iconSize),
-                    tint = textBackgroundColor
-                )
-            }
-
-            // Repeat mode button
-            Box(
-                modifier = Modifier
-                    .size(buttonSize)
-                    .clip(
-                        RoundedCornerShape(
-                            topStart = 10.dp,
-                            bottomStart = 10.dp,
-                            topEnd = 50.dp,
-                            bottomEnd = 50.dp
-                        )
-                    )
-                    .border(
-                        1.dp,
-                        borderColor,
-                        RoundedCornerShape(
-                            topStart = 10.dp,
-                            bottomStart = 10.dp,
-                            topEnd = 50.dp,
-                            bottomEnd = 50.dp
-                        )
-                    )
-                    .clickable { onRepeatModeClick() },
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    painter = painterResource(
-                        id = when (repeatMode) {
-                            Player.REPEAT_MODE_OFF, Player.REPEAT_MODE_ALL -> R.drawable.repeat
-                            Player.REPEAT_MODE_ONE -> R.drawable.repeat_one
-                            else -> R.drawable.repeat
-                        }
-                    ),
-                    contentDescription = null,
-                    modifier = Modifier
-                        .size(iconSize)
-                        .alpha(if (repeatMode == Player.REPEAT_MODE_OFF) 0.5f else 1f),
-                    tint = textBackgroundColor
-                )
-            }
-
-            Spacer(modifier = Modifier.weight(1f))
-
-            // Menu button
-            Box(
-                modifier = Modifier
-                    .size(buttonSize)
-                    .clip(CircleShape)
-                    .background(textButtonColor)
-                    .clickable { onMenuClick() },
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.more_vert),
-                    contentDescription = null,
-                    modifier = Modifier.size(iconSize),
-                    tint = iconButtonColor
-                )
-            }
-        }
-    }
-}
-
-/**
- * V3 Design Style collapsed queue content.
- */
-@Composable
-fun QueueCollapsedContentV3(
-    textBackgroundColor: Color,
-    sleepTimerEnabled: Boolean,
-    sleepTimerTimeLeft: Long,
-    onExpandQueue: () -> Unit,
-    onSleepTimerClick: () -> Unit,
-    onShowLyrics: () -> Unit,
-    onMenuClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(modifier = modifier.fillMaxWidth()) {
-        Row(
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 24.dp, vertical = 10.dp)
-                .windowInsetsPadding(
-                    WindowInsets.systemBars.only(
-                        WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal
-                    ),
-                ),
-        ) {
-            // Queue button
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable { onExpandQueue() }
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.queue_music),
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                        tint = textBackgroundColor.copy(alpha = 0.7f)
-                    )
-                    Text(
-                        text = stringResource(id = R.string.queue),
-                        color = textBackgroundColor.copy(alpha = 0.7f),
-                        style = AppTypography.labelStyle,
-                        maxLines = 1
-                    )
-                }
-            }
-
-            // Sleep timer button
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable { onSleepTimerClick() }
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                AnimatedContent(
-                    label = "sleepTimer",
-                    targetState = sleepTimerEnabled,
-                ) { enabled ->
-                    if (enabled) {
-                        Text(
-                            text = makeTimeString(sleepTimerTimeLeft),
-                            color = textBackgroundColor.copy(alpha = 0.85f),
-                            style = AppTypography.labelStyle,
-                            maxLines = 1
-                        )
-                    } else {
-                        Icon(
-                            painter = painterResource(id = R.drawable.bedtime),
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                            tint = textBackgroundColor.copy(alpha = 0.7f)
-                        )
-                    }
-                }
-            }
-
-            // Lyrics button
-            Box(
-                modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable { onShowLyrics() }
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.lyrics),
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                        tint = textBackgroundColor.copy(alpha = 0.7f)
-                    )
-                    Text(
-                        text = stringResource(id = R.string.lyrics),
-                        color = textBackgroundColor.copy(alpha = 0.7f),
-                        style = AppTypography.labelStyle,
-                        maxLines = 1
-                    )
-                }
-            }
-
-            // Menu button
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable { onMenuClick() },
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    painter = painterResource(id = R.drawable.more_vert),
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp),
-                    tint = textBackgroundColor.copy(alpha = 0.7f)
-                )
-            }
-        }
-    }
-}
-
-/**
- * V1 Design Style collapsed queue content (text buttons).
- */
-@Composable
-fun QueueCollapsedContentV1(
-    textBackgroundColor: Color,
-    sleepTimerEnabled: Boolean,
-    sleepTimerTimeLeft: Long,
-    onExpandQueue: () -> Unit,
-    onSleepTimerClick: () -> Unit,
-    onShowLyrics: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Column(modifier = modifier.fillMaxWidth()) {
-        Row(
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 30.dp, vertical = 12.dp)
-                .windowInsetsPadding(
-                    WindowInsets.systemBars
-                        .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
-                ),
-        ) {
-            TextButton(
-                onClick = onExpandQueue,
-                modifier = Modifier.weight(1f),
-                shapes = ButtonDefaults.shapes(),
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.queue_music),
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp),
-                        tint = textBackgroundColor
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = stringResource(id = R.string.queue),
-                        color = textBackgroundColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.basicMarquee()
-                    )
-                }
-            }
-
-            TextButton(
-                onClick = onSleepTimerClick,
-                modifier = Modifier.weight(1.2f),
-                shapes = ButtonDefaults.shapes(),
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.bedtime),
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp),
-                        tint = textBackgroundColor
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    AnimatedContent(
-                        label = "sleepTimer",
-                        targetState = sleepTimerEnabled,
-                    ) { enabled ->
-                        if (enabled) {
-                            Text(
-                                text = makeTimeString(sleepTimerTimeLeft),
-                                color = textBackgroundColor,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.basicMarquee()
-                            )
-                        } else {
-                            Text(
-                                text = stringResource(id = R.string.sleep_timer),
-                                color = textBackgroundColor,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                textAlign = TextAlign.Center,
-                                modifier = Modifier.basicMarquee()
-                            )
-                        }
-                    }
-                }
-            }
-
-            TextButton(
-                onClick = onShowLyrics,
-                modifier = Modifier.weight(1f),
-                shapes = ButtonDefaults.shapes(),
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.Center,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.lyrics),
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp),
-                        tint = textBackgroundColor
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = stringResource(id = R.string.lyrics),
-                        color = textBackgroundColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.basicMarquee()
-                    )
-                }
-            }
-        }
-    }
-}
-
-/**
  * V4 Design Style collapsed queue content (pill buttons).
  */
 @Composable
 fun QueueCollapsedContentV4(
     textBackgroundColor: Color,
-    textButtonColor: Color,
-    iconButtonColor: Color,
-    sleepTimerEnabled: Boolean,
-    sleepTimerTimeLeft: Long,
-    mediaMetadata: MediaMetadata?,
     onExpandQueue: () -> Unit,
-    onSleepTimerClick: () -> Unit,
+    onAppearanceClick: () -> Unit,
     onShowLyrics: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -909,43 +373,21 @@ fun QueueCollapsedContentV4(
 
             Spacer(modifier = Modifier.width(10.dp))
 
-            // Sleep timer button (circle)
+            // Appearance button (circle)
             Box(
                 modifier = Modifier
                     .size(buttonSize)
                     .clip(CircleShape)
-                    .background(
-                        if (sleepTimerEnabled) textBackgroundColor.copy(alpha = 0.2f)
-                        else textBackgroundColor.copy(alpha = 0.1f)
-                    )
-                    .clickable { onSleepTimerClick() },
+                    .background(textBackgroundColor.copy(alpha = 0.1f))
+                    .clickable { onAppearanceClick() },
                 contentAlignment = Alignment.Center
             ) {
-                AnimatedContent(
-                    label = "sleepTimer",
-                    targetState = sleepTimerEnabled,
-                ) { enabled ->
-                    if (enabled) {
-                        Text(
-                            text = makeTimeString(sleepTimerTimeLeft),
-                            color = textBackgroundColor,
-                            style = AppTypography.captionStyle,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .basicMarquee()
-                        )
-                    } else {
-                        Icon(
-                            painter = painterResource(id = R.drawable.bedtime),
-                            contentDescription = null,
-                            modifier = Modifier.size(iconSize),
-                            tint = textBackgroundColor
-                        )
-                    }
-                }
+                Icon(
+                    painter = painterResource(id = R.drawable.style),
+                    contentDescription = null,
+                    modifier = Modifier.size(iconSize),
+                    tint = textBackgroundColor
+                )
             }
 
             Spacer(modifier = Modifier.width(10.dp))
@@ -977,103 +419,6 @@ fun QueueCollapsedContentV4(
                         color = textBackgroundColor,
                         style = AppTypography.labelStyle,
                         maxLines = 1
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-fun QueueCollapsedContentV7(
-    textBackgroundColor: Color,
-    onExpandQueue: () -> Unit,
-    onShowLyrics: () -> Unit,
-    onDeviceClick: () -> Unit,
-    deviceName: String,
-    modifier: Modifier = Modifier
-) {
-    Column(modifier = modifier.fillMaxWidth()) {
-        Row(
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 8.dp)
-                .windowInsetsPadding(
-                    WindowInsets.systemBars.only(
-                        WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal
-                    ),
-                ),
-        ) {
-            val iconSize = 22.dp
-
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Surface(
-                    onClick = onExpandQueue,
-                    shape = CircleShape,
-                    color = textBackgroundColor.copy(alpha = 0.08f),
-                    modifier = Modifier.size(42.dp)
-                ) {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.queue_music),
-                            contentDescription = null,
-                            modifier = Modifier.size(iconSize),
-                            tint = textBackgroundColor
-                        )
-                    }
-                }
-
-                Surface(
-                    onClick = onShowLyrics,
-                    shape = CircleShape,
-                    color = textBackgroundColor.copy(alpha = 0.08f),
-                    modifier = Modifier.size(42.dp)
-                ) {
-                    Box(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.lyrics),
-                            contentDescription = null,
-                            modifier = Modifier.size(iconSize),
-                            tint = textBackgroundColor
-                        )
-                    }
-                }
-            }
-
-            Surface(
-                onClick = onDeviceClick,
-                shape = RoundedCornerShape(20.dp),
-                color = textBackgroundColor.copy(alpha = 0.08f),
-                modifier = Modifier.height(36.dp)
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                ) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.bluetooth),
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = deviceName,
-                        style = AppTypography.labelStyle,
-                        color = textBackgroundColor,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }

@@ -107,7 +107,6 @@ import com.ruben.spotitube.constants.EqualizerVirtualizerEnabledKey
 import com.ruben.spotitube.constants.EqualizerVirtualizerStrengthKey
 import com.ruben.spotitube.constants.ExternalDownloaderEnabledKey
 import com.ruben.spotitube.constants.ExternalDownloaderPackageKey
-import com.ruben.spotitube.constants.SpeedDialSongIdsKey
 import com.ruben.spotitube.db.entities.DownloadOriginType
 import com.ruben.spotitube.models.DownloadedSongMetadata
 import com.ruben.spotitube.models.MediaMetadata
@@ -160,16 +159,6 @@ fun ColumnScope.PlayerMenu(
     val (artistSeparators) = rememberPreference(ArtistSeparatorsKey, defaultValue = ",;/&")
     val (externalDownloaderEnabled) = rememberPreference(ExternalDownloaderEnabledKey, defaultValue = false)
     val (externalDownloaderPackage) = rememberPreference(ExternalDownloaderPackageKey, defaultValue = "")
-    val (speedDialSongIds, onSpeedDialSongIdsChange) = rememberPreference(SpeedDialSongIdsKey, "")
-    val speedDialSongs = remember(speedDialSongIds) {
-        speedDialSongIds
-            .split(",")
-            .map { it.trim() }
-            .filter { it.isNotEmpty() }
-            .distinct()
-            .take(24)
-    }
-    val isInSpeedDial = remember(speedDialSongs, mediaMetadata.id) { mediaMetadata.id in speedDialSongs }
 
     data class SplitArtist(
         val name: String,
@@ -410,31 +399,7 @@ fun ColumnScope.PlayerMenu(
                         text = stringResource(R.string.add_to_playlist),
                         onClick = { showChoosePlaylistDialog = true }
                     ),
-                    NewAction(
-                        icon = {
-                            Icon(
-                                painter = painterResource(
-                                    if (isInSpeedDial) R.drawable.bookmark_filled else R.drawable.bookmark
-                                ),
-                                contentDescription = null,
-                                modifier = Modifier.size(28.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        },
-                        text = stringResource(
-                            if (isInSpeedDial) R.string.remove_from_speed_dial
-                            else R.string.pin_to_speed_dial
-                        ),
-                        onClick = {
-                            val updatedIds = if (isInSpeedDial) {
-                                speedDialSongs.filterNot { it == mediaMetadata.id }
-                            } else {
-                                (speedDialSongs + mediaMetadata.id).distinct().take(24)
-                            }
-                            onSpeedDialSongIdsChange(updatedIds.joinToString(","))
-                            onDismiss()
-                        }
-                    ),
+
                     NewAction(
                         icon = {
                             Icon(

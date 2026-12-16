@@ -75,10 +75,6 @@ import com.ruben.spotitube.constants.BlurRadiusKey
 import com.ruben.spotitube.constants.DisableBlurKey
 import com.ruben.spotitube.constants.PlayerBackgroundStyle
 import com.ruben.spotitube.constants.PlayerBackgroundStyleKey
-import com.ruben.spotitube.constants.PlayerCustomBlurKey
-import com.ruben.spotitube.constants.PlayerCustomBrightnessKey
-import com.ruben.spotitube.constants.PlayerCustomContrastKey
-import com.ruben.spotitube.constants.PlayerCustomImageUriKey
 import com.ruben.spotitube.constants.SliderStyle
 import com.ruben.spotitube.constants.SliderStyleKey
 import com.ruben.spotitube.constants.UseLyricsV2Key
@@ -171,11 +167,6 @@ fun LyricsScreen(
     val (disableBlur) = rememberPreference(DisableBlurKey, true)
     val (blurRadius) = rememberPreference(BlurRadiusKey, 36f)
 
-    val (playerCustomImageUri) = rememberPreference(PlayerCustomImageUriKey, "")
-    val (playerCustomBlur) = rememberPreference(PlayerCustomBlurKey, 0f)
-    val (playerCustomContrast) = rememberPreference(PlayerCustomContrastKey, 1f)
-    val (playerCustomBrightness) = rememberPreference(PlayerCustomBrightnessKey, 1f)
-
     var gradientColors by remember { mutableStateOf<List<Color>>(emptyList()) }
     val gradientColorsCache = remember { mutableMapOf<String, List<Color>>() }
 
@@ -240,7 +231,6 @@ fun LyricsScreen(
         PlayerBackgroundStyle.BLUR_GRADIENT -> Color.White
         PlayerBackgroundStyle.GLOW -> Color.White
         PlayerBackgroundStyle.GLOW_ANIMATED -> Color.White
-        PlayerBackgroundStyle.CUSTOM -> Color.White
     }
 
     val icBackgroundColor = when (playerBackground) {
@@ -251,7 +241,6 @@ fun LyricsScreen(
         PlayerBackgroundStyle.BLUR_GRADIENT -> Color.Black
         PlayerBackgroundStyle.GLOW -> Color.Black
         PlayerBackgroundStyle.GLOW_ANIMATED -> Color.Black
-        PlayerBackgroundStyle.CUSTOM -> Color.Black
     }
 
     LaunchedEffect(playbackState) {
@@ -273,11 +262,7 @@ fun LyricsScreen(
                 mediaMetadata = mediaMetadata,
                 gradientColors = gradientColors,
                 disableBlur = disableBlur,
-                blurRadius = blurRadius,
-                playerCustomImageUri = playerCustomImageUri,
-                playerCustomBlur = playerCustomBlur,
-                playerCustomContrast = playerCustomContrast,
-                playerCustomBrightness = playerCustomBrightness
+                blurRadius = blurRadius
             )
         }
 

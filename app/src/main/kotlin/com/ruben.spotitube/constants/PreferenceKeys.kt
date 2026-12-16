@@ -37,9 +37,6 @@ val MiniPlayerLastAnchorKey = intPreferencesKey("miniPlayerLastAnchor")
 enum class SliderStyle {
     Standard,
     Wavy,
-    Thick,
-    Circular,
-    Simple,
 }
 
 const val SYSTEM_DEFAULT = "SYSTEM_DEFAULT"
@@ -163,7 +160,6 @@ val PlaylistViewTypeKey = stringPreferencesKey("playlistViewType")
 
 val PlaylistEditLockKey = booleanPreferencesKey("playlistEditLock")
 val QuickPicksKey = stringPreferencesKey("discover")
-val SpeedDialSongIdsKey = stringPreferencesKey("speedDialSongIds")
 val PreferredLyricsProviderKey = stringPreferencesKey("lyricsProvider")
 val QueueEditLockKey = booleanPreferencesKey("queueEditLock")
 
@@ -322,37 +318,19 @@ enum class PreferredLyricsProvider {
     SIMPMUSIC,
 }
 
-enum class PlayerButtonsStyle {
-    DEFAULT,
-    SECONDARY,
-}
-
 enum class PlayerDesignStyle {
-    V1,
-    V2,
-    V3,
     V4,
-    V5,
-    V6,
-    V7
 }
 
 enum class PlayerBackgroundStyle {
     DEFAULT,
     GRADIENT,
-    CUSTOM,
     BLUR,
     COLORING,
     BLUR_GRADIENT,
     GLOW,
     GLOW_ANIMATED,
 }
-
-// Keys for customized background
-val PlayerCustomImageUriKey = stringPreferencesKey("playerCustomImageUri")
-val PlayerCustomBlurKey = floatPreferencesKey("playerCustomBlur")
-val PlayerCustomContrastKey = floatPreferencesKey("playerCustomContrast")
-val PlayerCustomBrightnessKey = floatPreferencesKey("playerCustomBrightness")
 
 
 val LyricsAnimationStyleKey = stringPreferencesKey("lyricsAnimationStyle")

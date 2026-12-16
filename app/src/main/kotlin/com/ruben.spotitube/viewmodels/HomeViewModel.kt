@@ -15,11 +15,9 @@ import com.ruben.spotitube.HomeTiming
 import com.ruben.spotitube.constants.HideVideoKey
 import com.ruben.spotitube.constants.QuickPicks
 import com.ruben.spotitube.constants.QuickPicksKey
-import com.ruben.spotitube.constants.SpeedDialSongIdsKey
 import com.ruben.spotitube.db.MusicDatabase
 import com.ruben.spotitube.db.entities.LocalItem
 import com.ruben.spotitube.db.entities.SavedArtistEntity
-import com.ruben.spotitube.db.entities.SavedPlaylistEntity
 import com.ruben.spotitube.db.entities.SavedSongEntity
 import com.ruben.spotitube.db.entities.Song
 import com.ruben.spotitube.extensions.toEnum
@@ -90,11 +88,6 @@ class HomeViewModel @Inject constructor(
     private val _quickPicks = MutableStateFlow<List<Song>?>(null)
     val quickPicks: StateFlow<List<Song>?> = _quickPicks.asStateFlow()
 
-    private val _speedDialItems = MutableStateFlow<List<LocalItem>>(emptyList())
-    val speedDialItems: StateFlow<List<LocalItem>> = _speedDialItems.asStateFlow()
-
-    private val _speedDialSongs = MutableStateFlow<List<Song>>(emptyList())
-    val speedDialSongs: StateFlow<List<Song>> = _speedDialSongs.asStateFlow()
 
     private val _forgottenFavorites = MutableStateFlow<List<Song>?>(null)
     val forgottenFavorites: StateFlow<List<Song>?> = _forgottenFavorites.asStateFlow()
@@ -122,7 +115,6 @@ class HomeViewModel @Inject constructor(
     val accountImageUrl: StateFlow<String?> = MutableStateFlow<String?>(null).asStateFlow()
 
     private val getQuickPicksCount = java.util.concurrent.atomic.AtomicInteger(0)
-    private val speedDialCount = java.util.concurrent.atomic.AtomicInteger(0)
     private val isFirstQuickPicksLogged = java.util.concurrent.atomic.AtomicBoolean(false)
 
     private var lastExhausted = false
@@ -227,77 +219,7 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    private suspend fun loadSpeedDialSongs() {
-        val n = speedDialCount.incrementAndGet()
-        val speedDialRaw = context.dataStore.getAsync(SpeedDialSongIdsKey, "")
-            .split(",")
-            .map { it.trim() }
-            .filter { it.isNotEmpty() }
-            .distinct()
-            .take(24)
 
-        if (speedDialRaw.isEmpty()) {
-            HomeTiming.log("loadSpeedDialSongs #$n: totalIds=0, networkNeeded=0")
-            _speedDialItems.value = emptyList()
-            _speedDialSongs.value = emptyList()
-            return
-        }
-
-        var networkNeededCount = 0
-        val items = mutableListOf<LocalItem>()
-        for (rawId in speedDialRaw) {
-            when {
-                rawId.startsWith("album:") -> {
-                    val albumId = rawId.removePrefix("album:")
-                    val savedAlbum = runCatching { database.getSavedAlbum(albumId)?.toAlbum() }.getOrNull()
-                    if (savedAlbum != null) {
-                        items.add(savedAlbum)
-                    } else {
-                        networkNeededCount++
-                        YouTube.album(albumId).getOrNull()?.let { albumPage ->
-                            items.add(albumPage.album.toAlbum())
-                        }
-                    }
-                }
-                rawId.startsWith("playlist:") -> {
-                    val playlistId = rawId.removePrefix("playlist:")
-                    val savedPlaylist = runCatching { database.getSavedPlaylist(playlistId)?.toPlaylist() }.getOrNull()
-                    if (savedPlaylist != null) {
-                        items.add(savedPlaylist)
-                    } else {
-                        networkNeededCount++
-                        YouTube.playlist(playlistId).getOrNull()?.let { ytPlaylistPage ->
-                            val playlistEntity = SavedPlaylistEntity(
-                                id = ytPlaylistPage.playlist.id,
-                                name = ytPlaylistPage.playlist.title,
-                                browseId = ytPlaylistPage.playlist.id,
-                                isEditable = false,
-                                thumbnailUrl = ytPlaylistPage.playlist.thumbnail
-                            )
-                            items.add(playlistEntity.toPlaylist())
-                        }
-                    }
-                }
-                rawId.startsWith("song:") -> {
-                    val songId = rawId.removePrefix("song:")
-                    val savedSong = runCatching { database.getSavedSong(songId)?.toSong() }.getOrNull()
-                    if (savedSong != null) {
-                        items.add(savedSong)
-                    }
-                }
-                else -> {
-                    val savedSong = runCatching { database.getSavedSong(rawId)?.toSong() }.getOrNull()
-                    if (savedSong != null) {
-                        items.add(savedSong)
-                    }
-                }
-            }
-        }
-
-        HomeTiming.log("loadSpeedDialSongs #$n: totalIds=${speedDialRaw.size}, networkNeeded=$networkNeededCount")
-        _speedDialItems.value = items
-        _speedDialSongs.value = items.filterIsInstance<Song>()
-    }
 
     private suspend fun load() {
         if (_isLoading.value) return
@@ -568,14 +490,7 @@ class HomeViewModel @Inject constructor(
             load()
         }
 
-        viewModelScope.launch(Dispatchers.IO) {
-            context.dataStore.data
-                .map { it[SpeedDialSongIdsKey].orEmpty() }
-                .distinctUntilChanged()
-                .collect {
-                    loadSpeedDialSongs()
-                }
-        }
+
 
 
 

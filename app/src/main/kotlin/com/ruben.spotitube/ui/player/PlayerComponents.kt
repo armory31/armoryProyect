@@ -267,17 +267,19 @@ fun PlayerTopActions(
 fun PlayerSlider(
     sliderStyle: SliderStyle,
     sliderPosition: Long?,
-    position: Long,
-    duration: Long,
+    position: () -> Long,
+    duration: () -> Long,
     isPlaying: Boolean,
     onValueChange: (Long) -> Unit,
     onValueChangeFinished: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val currentPosition = position()
+    val currentDuration = duration()
     StyledPlaybackSlider(
         sliderStyle = sliderStyle,
-        value = (sliderPosition ?: position).toFloat(),
-        valueRange = 0f..(if (duration == C.TIME_UNSET) 0f else duration.toFloat()),
+        value = (sliderPosition ?: currentPosition).toFloat(),
+        valueRange = 0f..(if (currentDuration == C.TIME_UNSET) 0f else currentDuration.toFloat()),
         onValueChange = { onValueChange(it.toLong()) },
         onValueChangeFinished = onValueChangeFinished,
         isPlaying = isPlaying,
@@ -309,7 +311,7 @@ fun StyledPlaybackSlider(
             )
         }
 
-        SliderStyle.Wavy, SliderStyle.Circular -> {
+        SliderStyle.Wavy -> {
             SquigglySlider(
                 value = value,
                 valueRange = valueRange,
@@ -323,44 +325,26 @@ fun StyledPlaybackSlider(
                 )
             )
         }
-
-        SliderStyle.Thick, SliderStyle.Simple -> {
-            val trackHeight = if (sliderStyle == SliderStyle.Thick) 12.dp else 3.dp
-            Slider(
-                value = value,
-                valueRange = valueRange,
-                onValueChange = onValueChange,
-                onValueChangeFinished = onValueChangeFinished,
-                colors = colors,
-                thumb = { Spacer(modifier = Modifier.size(0.dp)) },
-                track = { sliderState ->
-                    PlayerSliderTrack(
-                        sliderState = sliderState,
-                        colors = colors,
-                        trackHeight = trackHeight
-                    )
-                },
-                modifier = modifier
-            )
-        }
     }
 }
 
 @Composable
 fun PlayerTimeLabel(
     sliderPosition: Long?,
-    position: Long,
-    duration: Long,
+    position: () -> Long,
+    duration: () -> Long,
     textBackgroundColor: Color,
     showRemainingTime: Boolean = false,
     modifier: Modifier = Modifier,
     centerContent: (@Composable () -> Unit)? = null,
 ) {
+    val currentPosition = position()
+    val currentDuration = duration()
     Box(
         modifier = modifier.fillMaxWidth(),
     ) {
         Text(
-            text = makeTimeString(sliderPosition ?: position),
+            text = makeTimeString(sliderPosition ?: currentPosition),
             style = AppTypography.captionStyle,
             color = textBackgroundColor.copy(alpha = 0.8f),
             modifier = Modifier.align(Alignment.CenterStart),
@@ -374,11 +358,11 @@ fun PlayerTimeLabel(
 
         Text(
             text =
-                if (duration != C.TIME_UNSET) {
+                if (currentDuration != C.TIME_UNSET) {
                     if (showRemainingTime) {
-                        "-" + makeTimeString((duration - (sliderPosition ?: position)).coerceAtLeast(0L))
+                        "-" + makeTimeString((currentDuration - (sliderPosition ?: currentPosition)).coerceAtLeast(0L))
                     } else {
-                        makeTimeString(duration)
+                        makeTimeString(currentDuration)
                     }
                 } else {
                     ""
@@ -583,8 +567,8 @@ fun PlayerControlsContent(
     canSkipPrevious: Boolean,
     canSkipNext: Boolean,
     sliderPosition: Long?,
-    position: Long,
-    duration: Long,
+    position: () -> Long,
+    duration: () -> Long,
     playerConnection: PlayerConnection,
     navController: NavController,
     state: BottomSheetState,
@@ -697,11 +681,7 @@ fun PlayerBackground(
     mediaMetadata: MediaMetadata?,
     gradientColors: List<Color>,
     disableBlur: Boolean,
-    blurRadius: Float,
-    playerCustomImageUri: String,
-    playerCustomBlur: Float,
-    playerCustomContrast: Float,
-    playerCustomBrightness: Float
+    blurRadius: Float
 ) {
     val effectiveBlurRadius = blurRadius.coerceIn(0f, 48f)
     val shouldApplyBlur = !disableBlur && effectiveBlurRadius > 0f
@@ -838,49 +818,6 @@ fun PlayerBackground(
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .background(Color.Black.copy(alpha = 0.05f))
-                            )
-                        }
-                    }
-                }
-            }
-
-            PlayerBackgroundStyle.CUSTOM -> {
-                AnimatedContent(
-                    targetState = playerCustomImageUri,
-                    transitionSpec = {
-                        fadeIn(tween(1000)) togetherWith fadeOut(tween(1000))
-                    },
-                    label = ""
-                ) { uri ->
-                    if (uri.isNotBlank()) {
-                        Box(modifier = Modifier.fillMaxSize()) {
-                            val cm = remember(playerCustomContrast, playerCustomBrightness) {
-                                val t = (1f - playerCustomContrast) * 128f + (playerCustomBrightness - 1f) * 255f
-                                val matrix = floatArrayOf(
-                                    playerCustomContrast, 0f, 0f, 0f, t,
-                                    0f, playerCustomContrast, 0f, 0f, t,
-                                    0f, 0f, playerCustomContrast, 0f, t,
-                                    0f, 0f, 0f, 1f, 0f,
-                                )
-                                ColorMatrix(matrix)
-                            }
-
-                            val modelUri = remember(uri) { uri.toUri() }
-                            val effectiveCustomBlur = playerCustomBlur.coerceIn(0f, 48f)
-
-                            AsyncImage(
-                                model = modelUri,
-                                contentDescription = "Custom background",
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.fillMaxSize().let {
-                                    if (disableBlur) it else it.blur(radius = effectiveCustomBlur.dp)
-                                },
-                                colorFilter = ColorFilter.colorMatrix(cm)
-                            )
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .background(Color.Black.copy(alpha = 0.4f))
                             )
                         }
                     }

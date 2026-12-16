@@ -259,10 +259,6 @@ class MusicService :
     private val saveQueueRequests = MutableSharedFlow<Unit>(extraBufferCapacity = 1, onBufferOverflow = BufferOverflow.DROP_OLDEST)
     private fun requestSaveQueue() { saveQueueRequests.tryEmit(Unit) }
 
-
-
-    lateinit var sleepTimer: SleepTimer
-
     @Inject
     @PlayerCache
     lateinit var playerCache: Cache
@@ -436,8 +432,6 @@ class MusicService :
                 .build()
                 .apply {
                     addListener(this@MusicService)
-                    sleepTimer = SleepTimer(scope, this)
-                    addListener(sleepTimer)
                     addAnalyticsListener(PlaybackStatsListener(false, this@MusicService))
                     setOffloadEnabled(false)
                 }
@@ -1922,7 +1916,6 @@ class MusicService :
         } catch (_: Exception) {}
         try {
             player.removeListener(this)
-            player.removeListener(sleepTimer)
             player.release()
         } catch (_: Exception) {}
         scopeJob.cancel()
